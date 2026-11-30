@@ -1,0 +1,537 @@
+<title>Death Clock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, sober: a memento mori instrument
+   IDEA an actuary's pocket watch: one ticking number, backed by a life table
+   PICTURE the countdown plus your survival curve; below, every week of your life shaded by the odds you live it
+   COLOUR bone ground, near-black ink, one vermilion for "you"; night = soot ground, bone ink
+   TYPE Big Shoulders Display for figures + Inter
+   LAYOUT laptop: inputs left (≈40%), sticky result right; phone: title, slim sticky clock, result, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#100f0e);--panel:light-dark(#fbf9f5,#191716);--ink:light-dark(#151311,#ece6da);--mute:light-dark(#6c655d,#9d958a);--rule:light-dark(#dcd5c9,#2e2a27);--red:light-dark(#c8231b,#ff5544);--redsoft:light-dark(#c8231b22,#ff554426);--good:light-dark(#2f6b4f,#6fc59a);--field:light-dark(#ffffff,#121110)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:28px 12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 24px;border-bottom:2px solid var(--ink)}
+h1{font:800 clamp(40px,6vw,56px)/1 'Big Shoulders Display',Impact,sans-serif;letter-spacing:-.01em;margin:0}
+header p{margin:0;color:var(--mute);max-width:52ch;font-size:15px}
+.num{font-family:'Big Shoulders Display',Impact,sans-serif;font-variant-numeric:tabular-nums}
+.main{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;padding-block:24px 40px;align-items:start}
+.result{position:sticky;top:16px;display:grid;gap:18px}
+form{display:grid;gap:14px}
+fieldset{border:1px solid var(--rule);background:var(--panel);border-radius:6px;padding:14px 16px 16px;margin:0;display:grid;gap:12px}
+legend{font-weight:600;padding:0 6px;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+label,.lab{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+label b,.lab b{color:var(--ink);font-weight:500}
+input,select{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:4px;padding:8px 10px;width:100%;min-height:42px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--red);min-height:32px}
+.seg{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--rule);border-radius:4px;overflow:hidden;background:var(--field)}
+.seg button{flex:1 1 auto;font:500 14px Inter,sans-serif;color:var(--ink);background:none;border:0;border-right:1px solid var(--rule);padding:10px 8px;min-height:42px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--redsoft)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:6px 12px}
+.checks label{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px}
+.checks input{width:18px;min-height:18px;accent-color:var(--red)}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.clock{border-top:6px solid var(--red);background:var(--panel);border-radius:0 0 6px 6px;padding:16px 18px 18px;border-left:1px solid var(--rule);border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.units{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+.u{display:flex;align-items:baseline;gap:4px}
+.u .num{font-size:clamp(40px,5.6vw,72px);font-weight:800;line-height:.95}
+.u span:last-child{font-size:13px;color:var(--mute)}
+.u.sec .num{color:var(--red)}
+.date{margin:10px 0 0;font-size:17px}
+.date b{font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.stat{background:var(--panel);padding:10px 12px}
+.stat .num{font-size:30px;font-weight:800;line-height:1.05;white-space:nowrap}
+.stat p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px}
+.card h3,.sect h2{margin:0 0 4px;font-size:17px;font-weight:600}
+.sect h2{font:800 32px/1.05 'Big Shoulders Display',Impact,sans-serif;margin-bottom:6px}
+.fig{position:relative;height:300px;margin-top:6px}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-top:2px}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px;background:var(--red)}
+.legend i.avg{background:var(--mute)}
+.sect{padding-block:28px;border-top:2px solid var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:11em minmax(0,1fr) 4.2em;align-items:center;gap:10px;font-size:14px}
+.track{position:relative;height:18px}
+.track::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--mute)}
+.fill{position:absolute;top:2px;height:14px;border-radius:2px}
+.fill.neg{background:var(--red)}
+.fill.pos{background:var(--good)}
+.val{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--rule);font-size:15px;align-items:baseline}
+.lev .num{font-size:24px;font-weight:800;color:var(--good);white-space:nowrap}
+.lev small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.miles{display:grid;gap:8px;margin-top:10px}
+.mile{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.mtrack{height:14px;background:var(--rule);border-radius:2px;position:relative;overflow:hidden}
+.mtrack span{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.mtrack em{position:absolute;top:0;bottom:0;width:2px;background:var(--mute)}
+.grid-fig{position:relative;height:600px;margin-top:10px}
+.grid-fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:18px 24px;margin-top:10px}
+.facts div{border-top:1px solid var(--rule);padding-top:8px}
+.facts .num{font-size:34px;font-weight:800;display:block;line-height:1.05;overflow-wrap:anywhere}
+.facts span{font-size:14px;color:var(--mute)}
+details{border-top:1px solid var(--rule);padding:10px 0}
+summary{cursor:pointer;font-weight:600}
+.method p,.method li{font-size:15px;max-width:75ch}
+.method table{border-collapse:collapse;font-size:14px;width:100%}
+.method th,.method td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+.scroll{overflow-x:auto}
+.mini{display:none}
+footer{padding-block:20px 40px;color:var(--mute);font-size:13px;border-top:1px solid var(--rule)}
+.warn{color:var(--red);font-size:14px;margin:0}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.result{position:static}.two{grid-template-columns:minmax(0,1fr)}
+.mini{display:flex;position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);justify-content:space-between;gap:12px;padding:8px max(4vw,16px);font-size:14px;margin-inline:calc(-1*max(4vw,16px))}
+.mini .num{font-size:20px;font-weight:800}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:8.5em minmax(0,1fr) 3.8em;font-size:13px}.fig{height:240px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Death Clock</h1>
+  <p>Your remaining lifetime, computed from WHO 2023 life tables for your country, sex and age, adjusted for 15 risk factors using published hazard ratios.</p>
+</header>
+
+<div class="main">
+<section class="result" aria-live="polite">
+  <div class="mini" id="mini"><span>Time left</span><span class="num" id="miniClock">–</span></div>
+  <div class="clock">
+    <div class="units" id="units">
+      <div class="u"><span class="num" id="cy">–</span><span>years</span></div>
+      <div class="u"><span class="num" id="cd">–</span><span>days</span></div>
+      <div class="u"><span class="num" id="ch">–</span><span>h</span></div>
+      <div class="u"><span class="num" id="cm">–</span><span>m</span></div>
+      <div class="u sec"><span class="num" id="cs">–</span><span>s</span></div>
+    </div>
+    <p class="date" id="date">–</p>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="card">
+    <h3 id="curveTitle">Chance you are still alive</h3>
+    <div class="legend"><span><i></i>You</span><span><i class="avg"></i><span id="avgLab">Average peer</span></span></div>
+    <div class="fig" id="curve"></div>
+  </div>
+</section>
+
+<form id="f" autocomplete="off">
+  <p class="hint">Filled with example answers. Replace them with yours; everything updates instantly and stays in this browser only.</p>
+  <fieldset><legend>You</legend>
+    <div class="row">
+      <label><b>Date of birth</b><input type="date" id="dob" value="1991-06-14" max=""></label>
+      <div class="lab"><b>Sex</b><div class="seg" data-k="sex"><button type="button" value="m">Male</button><button type="button" value="f">Female</button><button type="button" value="x">Other</button></div></div>
+    </div>
+    <label><b>Country you live in</b><select id="country"></select></label>
+    <div class="lab"><b>Units</b><div class="seg" data-k="units"><button type="button" value="metric">cm / kg</button><button type="button" value="imperial">ft / lb</button></div></div>
+    <div class="row" id="metricRow">
+      <label><b>Height (cm)</b><input type="number" id="hcm" value="178" min="100" max="240" inputmode="decimal"></label>
+      <label><b>Weight (kg)</b><input type="number" id="wkg" value="89" min="25" max="350" inputmode="decimal"></label>
+    </div>
+    <div class="row" id="impRow" hidden>
+      <div class="row"><label><b>Height ft</b><input type="number" id="hft" value="5" min="3" max="8"></label><label><b>in</b><input type="number" id="hin" value="10" min="0" max="11"></label></div>
+      <label><b>Weight (lb)</b><input type="number" id="wlb" value="196" min="50" max="770"></label>
+    </div>
+    <p class="hint" id="bmiOut"></p>
+  </fieldset>
+
+  <fieldset><legend>Tobacco and alcohol</legend>
+    <div class="lab"><b>Smoking</b><div class="seg" data-k="smoking"><button type="button" value="never">Never</button><button type="button" value="former">Quit</button><button type="button" value="current">Smoke</button><button type="button" value="vape">Vape only</button></div></div>
+    <div class="row" id="smokeMore">
+      <label id="cigsL"><b>Cigarettes a day (when smoking)</b><select id="cigs"><option value="light">Fewer than 10</option><option value="moderate" selected>10 to 19</option><option value="heavy">20 or more</option></select></label>
+      <label id="quitL"><b>Years since you quit</b><input type="number" id="quitYears" value="5" min="0" max="90"></label>
+    </div>
+    <div class="lab"><b>Alcohol</b><div class="seg" data-k="alcohol"><button type="button" value="never">Never drank</button><button type="button" value="former">Stopped</button><button type="button" value="current">Drink</button></div></div>
+    <label id="drinksL"><b>Drinks per week: <span id="drinksV"></span></b><input type="range" id="drinks" min="0" max="70" value="6"><span class="hint">One drink = 14 g alcohol: a small beer, a 150 ml glass of wine or a 45 ml shot.</span></label>
+  </fieldset>
+
+  <fieldset><legend>Movement and sleep</legend>
+    <label><b>Moderate activity: <span id="modV"></span> min/week</b><input type="range" id="modMin" min="0" max="900" step="10" value="90"><span class="hint">Brisk walking, cycling to work, gardening.</span></label>
+    <label><b>Vigorous activity: <span id="vigV"></span> min/week</b><input type="range" id="vigMin" min="0" max="600" step="10" value="0"><span class="hint">Running, fast cycling, sport that leaves you out of breath.</span></label>
+    <div class="row">
+      <label><b>Sitting per day</b><select id="sitting"><option value="lt4">Under 4 hours</option><option value="4to6">4 to 6 hours</option><option value="6to8" selected>6 to 8 hours</option><option value="gt8">Over 8 hours</option></select></label>
+      <label><b>Sleep per night</b><select id="sleep"><option value="lt5">Under 5 hours</option><option value="5to6">5 to 6 hours</option><option value="7to8" selected>7 to 8 hours</option><option value="9">About 9 hours</option><option value="gt10">10 hours or more</option></select></label>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>Diet</legend>
+    <div class="row">
+      <label><b>Fruit and vegetables</b><select id="fruitveg"><option value="0-1">0–1 servings a day</option><option value="2" selected>About 2 a day</option><option value="3-4">3–4 a day</option><option value="5+">5 or more a day</option></select></label>
+      <label><b>Processed meat</b><select id="procMeat"><option value="rare">Rarely or never</option><option value="weekly" selected>1–3 times a week</option><option value="often">4–6 times a week</option><option value="daily">Every day</option></select></label>
+    </div>
+    <div class="row">
+      <label><b>Sugary drinks</b><select id="sugary"><option value="rare">Less than monthly</option><option value="weekly" selected>A few a week</option><option value="daily">About one a day</option><option value="multi">Two or more a day</option></select></label>
+      <label><b>Nuts</b><select id="nuts"><option value="none" selected>Rarely</option><option value="some">1–4 handfuls a week</option><option value="daily">Almost daily</option></select></label>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>Health</legend>
+    <div class="row">
+      <label><b>Blood pressure (top number)</b><select id="bp"><option value="unknown">Don't know</option><option value="lt120">Under 120</option><option value="120s" selected>120–129</option><option value="130s">130–139</option><option value="140s">140–159, untreated</option><option value="gt160">160 or higher</option><option value="treated">On medication, controlled</option></select></label>
+      <label><b>Resting heart rate</b><select id="rhr"><option value="unknown">Don't know</option><option value="lt60">Under 60 bpm</option><option value="60to69" selected>60–69 bpm</option><option value="70to79">70–79 bpm</option><option value="80to89">80–89 bpm</option><option value="gt90">90 bpm or more</option></select></label>
+    </div>
+    <label><b>Diabetes</b><select id="diabetes"><option value="none" selected>No</option><option value="pre">Prediabetes</option><option value="t2good">Type 2, HbA1c under 7%</option><option value="t2fair">Type 2, HbA1c 7–8% or unsure</option><option value="t2poor">Type 2, HbA1c over 8%</option><option value="t1">Type 1</option></select></label>
+    <div class="lab"><b>Diagnosed conditions</b>
+      <div class="checks" id="conditions">
+        <label><input type="checkbox" value="chd">Heart attack or angina</label>
+        <label><input type="checkbox" value="stroke">Stroke</label>
+        <label><input type="checkbox" value="hf">Heart failure</label>
+        <label><input type="checkbox" value="afib">Atrial fibrillation</label>
+        <label><input type="checkbox" value="copd">COPD / emphysema</label>
+        <label><input type="checkbox" value="ckd">Chronic kidney disease</label>
+        <label><input type="checkbox" value="cancer">Cancer, in remission</label>
+      </div>
+    </div>
+    <p class="hint">Active cancer and other serious illness change survival far more than any table can capture; ask your doctor for a prognosis.</p>
+  </fieldset>
+
+  <fieldset><legend>Life and family</legend>
+    <div class="row">
+      <label><b>Social life</b><select id="social"><option value="strong">Close friends and family I see often</option><option value="average" selected>Average</option><option value="isolated">Often lonely or isolated</option></select></label>
+      <label><b>Relationship</b><select id="partner"><option value="partnered" selected>Married or living together</option><option value="never">Never married</option><option value="divorced">Divorced or separated</option><option value="widowed">Widowed</option></select></label>
+    </div>
+    <label><b>Household income compared with your country</b><select id="income"><option value="unknown">Prefer not to say</option><option value="q1">Bottom fifth</option><option value="q2">Lower-middle</option><option value="q3" selected>Middle</option><option value="q4">Upper-middle</option><option value="q5">Top fifth</option></select></label>
+    <div class="row">
+      <label><b>Mother lived to</b><select id="mother"><option value="unknown" selected>Still alive under 70 / unknown</option><option value="lt70">Died of illness before 70</option><option value="70s">70s</option><option value="80s">80s (or alive in her 80s)</option><option value="90plus">90 or more</option></select></label>
+      <label><b>Father lived to</b><select id="father"><option value="unknown" selected>Still alive under 70 / unknown</option><option value="lt70">Died of illness before 70</option><option value="70s">70s</option><option value="80s">80s (or alive in his 80s)</option><option value="90plus">90 or more</option></select></label>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>Future medical progress</legend>
+    <div class="seg" data-k="improvement"><button type="button" value="none">None</button><button type="button" value="moderate">Moderate, 1%/yr</button><button type="button" value="optimistic">Optimistic, 1.8%/yr</button></div>
+    <p class="hint">Death rates have fallen about 1% a year in rich countries for a century. "None" uses today's rates for your whole life (a period life table), which understates how long young people will live.</p>
+  </fieldset>
+  <button type="button" id="reset" class="seg" style="justify-self:start;padding:10px 16px;font:500 14px Inter,sans-serif;color:var(--ink);cursor:pointer">Reset to example</button>
+</form>
+</div>
+
+<section class="sect">
+  <h2 id="weeksTitle">Your life in weeks</h2>
+  <p class="hint" id="weeksSub">Each square is one week; each column (each row on a phone) is one year of your life. Solid squares are behind you; the red one is this week. Ahead, a square's shade is the chance you live to see that week, and the second red square is your expected death.</p>
+  <div class="grid-fig" id="weeks"></div>
+</section>
+
+<section class="sect two">
+  <div>
+    <h2 id="contribTitle">What moves your number</h2>
+    <p class="hint">Years each answer adds or removes compared with an average person of your age and sex in your country. Effects overlap, so they don't add up exactly.</p>
+    <div class="bars" id="contrib"></div>
+  </div>
+  <div>
+    <h2>Your biggest levers</h2>
+    <p class="hint">Years gained if you changed one thing today and kept it up.</p>
+    <div id="levers"></div>
+  </div>
+</section>
+
+<section class="sect two">
+  <div>
+    <h2>Odds of reaching</h2>
+    <p class="hint">Bar: you. Grey tick: average peer.</p>
+    <div class="miles" id="miles"></div>
+  </div>
+  <div>
+    <h2>What's left, in numbers</h2>
+    <div class="facts" id="facts"></div>
+  </div>
+</section>
+
+<section class="sect method">
+  <h2>How it works</h2>
+  <p>The clock counts down to your <b>expected</b> date of death: the average of every lifespan you could have, weighted by its probability. Half of people like you die before the median shown, half after. No method can tell you the actual day.</p>
+  <details open><summary>1. Baseline: your country's life table</summary>
+    <p>Age-specific death rates for 2023 come from the WHO Global Health Estimates life tables (19 age groups, by sex, 185 countries). They are interpolated to single years of age and extended beyond 85 with a Kannisto curve fitted to WHO's own life expectancy at 85. Rebuilt this way, life expectancy at birth, 65 and 85 matches WHO's published values to within about 0.1 year on average across all countries. "Other" sex uses the geometric mean of the male and female rates.</p>
+  </details>
+  <details><summary>2. Future progress</summary>
+    <p>A period life table assumes today's death rates never improve. In the moderate scenario rates fall 1% a year from 2023 (tapering to 0.3% above 105), close to the long-run assumption used by national actuaries such as the US Social Security trustees and the UK ONS. The calculation runs month by month along your calendar years.</p>
+  </details>
+  <details><summary>3. Your risk factors</summary>
+    <p>Each answer maps to an all-cause mortality hazard ratio from a large cohort study or meta-analysis. Because the national table already includes smokers, obese people and so on, each ratio is divided by the population-average ratio (using WHO national prevalence of smoking, obesity, inactivity, hypertension and diabetes, by sex), so an average answer leaves your rates unchanged. Ratios shrink with age (to about 65% at 80; smoking less so), and lifestyle effects are combined sub-multiplicatively because they overlap. Diseases you report describe today: if you are free of heart disease, diabetes or hypertension now, the model still gives you the normal chance of developing them later. Habits are assumed to continue. The model was checked against published results: smokers lose 7–9 years (Jha 2013: about 10) and quitting at 40 recovers about 80% of that; BMI 40+ costs 6–9 years (Kitahara 2014: 6.5–13.7); type 2 diabetes at 50 costs about 5 years (ERFC 2011: about 6); five healthy habits versus none add 12–14 years at 50 (Li 2018: 12–14).</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Factor</th><th>Hazard ratios used</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><td>Smoking</td><td>current 2.0 / 2.6 / 3.2 by amount; former decays toward 1 with years since quitting</td><td>Jha et al., NEJM 2013; Pirie et al., Lancet 2013; Thun et al., NEJM 2013</td></tr>
+        <tr><td>BMI</td><td>1.51 (&lt;18.5), 1.00 (20–25), 1.20 (27.5–30), 1.45 (30–35), 1.94 (35–40), 2.76 (40+)</td><td>Global BMI Mortality Collaboration, Lancet 2016</td></tr>
+        <tr><td>Activity</td><td>0.80 below guideline, 0.69 at 150–300 min, 0.61 at 3–5× guideline</td><td>Arem et al., JAMA Intern Med 2015</td></tr>
+        <tr><td>Sitting</td><td>up to 1.18 for 8+ h, offset by high activity</td><td>Ekelund et al., Lancet 2016</td></tr>
+        <tr><td>Alcohol</td><td>1.0 up to 7 drinks/week, 1.15 at 21, 1.42 at 35, 1.8 at 56</td><td>Wood et al., Lancet 2018; Zhao et al., JAMA Netw Open 2023</td></tr>
+        <tr><td>Diet</td><td>fruit &amp; veg 0.87 at 5/day; processed meat 1.12 daily; sugary drinks 1.21 at 2+/day; nuts 0.80 daily</td><td>Wang 2021 Circulation; Zhong 2020 JAMA IM; Malik 2019 Circulation; Aune 2016 BMC Med</td></tr>
+        <tr><td>Sleep</td><td>1.15 under 5 h, 1.35 at 10 h+</td><td>Cappuccio et al., Sleep 2010</td></tr>
+        <tr><td>Resting heart rate</td><td>about 1.09 per 10 bpm above 60–69</td><td>Aune et al., NMCD 2017</td></tr>
+        <tr><td>Blood pressure</td><td>1.14 at 130s, 1.4 at 140–159, 1.9 at 160+, 1.18 treated</td><td>Prospective Studies Collaboration, Lancet 2002</td></tr>
+        <tr><td>Diabetes</td><td>1.13 prediabetes; type 2 1.6–2.9 by HbA1c; type 1 3.2</td><td>ERFC, NEJM 2011; Tancredi et al., NEJM 2015</td></tr>
+        <tr><td>Conditions</td><td>heart attack 2.0, stroke 2.1, heart failure 3.2, COPD 2.0, CKD 1.7, AF 1.5</td><td>ERFC, JAMA 2015; disease meta-analyses</td></tr>
+        <tr><td>Social, partner</td><td>isolation 1.29; unmarried 1.14–1.28 (smaller for women)</td><td>Holt-Lunstad 2010/2015; Wang et al. 2020</td></tr>
+        <tr><td>Income</td><td>bottom fifth 1.6 to top fifth 0.72</td><td>Chetty et al., JAMA 2016</td></tr>
+        <tr><td>Parents</td><td>about 0.92 per parent reaching 80s–90s</td><td>Pilling et al., JACC 2016</td></tr>
+      </tbody>
+    </table></div>
+  </details>
+  <details><summary>Limits</summary>
+    <ul>
+      <li>Hazard ratios come mostly from cohorts in Europe, North America and East Asia and are applied to every country.</li>
+      <li>Self-reported answers, unmeasured causes (genes, accidents, pandemics, war) and future medicine are uncertain; the 80% range shows how wide the spread of outcomes is even when the inputs are right.</li>
+      <li>This is a statistical estimate for curiosity and motivation, not medical advice.</li>
+    </ul>
+  </details>
+</section>
+<footer>Data: WHO Global Health Observatory, GHE life tables 2023 and NCD risk-factor estimates. Computed entirely in your browser.</footer>
+</div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script>
+{
+const E = window.DeathEngine, DATA = window.WHO_DATA || WHO_DATA;
+const $ = (id) => document.getElementById(id);
+const YEAR_MS = 365.2425 * 864e5;
+const fmt = (v, d = 1) => v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtInt = (v) => Math.round(v).toLocaleString();
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DEFAULTS = { sex: 'm', units: 'metric', smoking: 'never', alcohol: 'current', improvement: 'moderate' };
+const segState = { ...DEFAULTS };
+const FIELDS = ['dob', 'country', 'hcm', 'wkg', 'hft', 'hin', 'wlb', 'cigs', 'quitYears', 'drinks', 'modMin', 'vigMin', 'sitting', 'sleep', 'fruitveg', 'procMeat', 'sugary', 'nuts', 'bp', 'rhr', 'diabetes', 'social', 'partner', 'income', 'mother', 'father'];
+const initial = {};
+
+// country list
+const guessISO = (() => { try { const r = (new Intl.Locale(navigator.language).maximize().region || 'US'); const m = { US: 'USA', GB: 'GBR', DE: 'DEU', FR: 'FRA', IN: 'IND', CA: 'CAN', AU: 'AUS', JP: 'JPN', ES: 'ESP', IT: 'ITA', BR: 'BRA', MX: 'MEX', NL: 'NLD', SE: 'SWE', GE: 'GEO', PL: 'POL', CN: 'CHN', KR: 'KOR', RU: 'RUS', TR: 'TUR', UA: 'UKR', IE: 'IRL', NZ: 'NZL', CH: 'CHE', AT: 'AUT', BE: 'BEL', PT: 'PRT', NO: 'NOR', DK: 'DNK', FI: 'FIN', ZA: 'ZAF', NG: 'NGA', PH: 'PHL', ID: 'IDN', AR: 'ARG', IL: 'ISR', GR: 'GRC' }; return m[r] || 'USA'; } catch (e) { return 'USA'; } })();
+$('country').innerHTML = DATA.map((c, i) => `<option value="${i}">${esc(c.name)} (life exp. ${c.e0[0].toFixed(0)} M / ${c.e0[1].toFixed(0)} F)</option>`).join('');
+$('country').value = String(Math.max(0, DATA.findIndex((c) => c.iso === guessISO)));
+$('dob').max = new Date().toISOString().slice(0, 10);
+FIELDS.forEach((k) => { initial[k] = $(k).value; });
+
+function setSeg(k, v) { segState[k] = v; document.querySelectorAll(`.seg[data-k="${k}"] button`).forEach((b) => b.setAttribute('aria-pressed', String(b.value === v))); }
+document.querySelectorAll('.seg[data-k]').forEach((s) => s.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setSeg(s.dataset.k, b.value); if (s.dataset.k === 'units') syncUnits(); update(); }));
+Object.entries(DEFAULTS).forEach(([k, v]) => setSeg(k, v));
+
+function syncUnits() {
+  const imp = segState.units === 'imperial';
+  if (imp) { const cm = +$('hcm').value, kg = +$('wkg').value; const tin = cm / 2.54; $('hft').value = Math.floor(tin / 12); $('hin').value = Math.round(tin % 12); $('wlb').value = Math.round(kg * 2.20462); }
+  else { const cm = ((+$('hft').value) * 12 + (+$('hin').value)) * 2.54, kg = (+$('wlb').value) / 2.20462; if (cm > 0) $('hcm').value = Math.round(cm); if (kg > 0) $('wkg').value = Math.round(kg); }
+  $('metricRow').hidden = imp; $('impRow').hidden = !imp;
+}
+
+function readProfile() {
+  const now = new Date();
+  const dob = new Date($('dob').value + 'T00:00:00');
+  const age = (now - dob) / YEAR_MS;
+  const imp = segState.units === 'imperial';
+  const hm = imp ? (((+$('hft').value) * 12 + (+$('hin').value)) * 0.0254) : (+$('hcm').value) / 100;
+  const kg = imp ? (+$('wlb').value) / 2.20462 : +$('wkg').value;
+  const bmi = hm > 0.5 && kg > 10 ? kg / (hm * hm) : 23;
+  const country = DATA[+$('country').value];
+  const p = { now, dob, age, bmi, hm, country, conditions: [...document.querySelectorAll('#conditions input:checked')].map((i) => i.value), ...segState };
+  ['cigs', 'sitting', 'sleep', 'fruitveg', 'procMeat', 'sugary', 'nuts', 'bp', 'rhr', 'diabetes', 'social', 'partner', 'income', 'mother', 'father'].forEach((k) => { p[k] = $(k).value; });
+  p.quitYears = Math.max(0, +$('quitYears').value || 0);
+  p.drinks = +$('drinks').value; p.modMin = +$('modMin').value; p.vigMin = +$('vigMin').value;
+  if (p.alcohol !== 'current') p.drinks = 0;
+  return p;
+}
+
+let state = null;
+const SEX_WORD = { m: 'man', f: 'woman', x: 'person' };
+
+function levers(p, r) {
+  const L = [];
+  const tryIt = (label, ch, note) => { const q = E.project({ ...p, ...ch }); const g = q.remaining - r.remaining; if (g > 0.05) L.push({ label, g, note }); };
+  if (p.smoking === 'current' || p.smoking === 'vape') tryIt(p.smoking === 'vape' ? 'Stop vaping' : 'Quit smoking today', { smoking: 'former', quitYears: 0 }, 'Excess risk falls fastest in the first 5 years after quitting.');
+  if (p.bmi > 25) { const kg = 24.9 * p.hm * p.hm; tryIt(`Reach a BMI of 25 (${segState.units === 'imperial' ? Math.round(kg * 2.20462) + ' lb' : Math.round(kg) + ' kg'})`, { bmi: 24.9 }, `You are at BMI ${fmt(p.bmi)}.`); }
+  if (p.bmi < 18.5) tryIt('Reach a BMI of 20', { bmi: 20 }, `You are at BMI ${fmt(p.bmi)}.`);
+  const met = (p.modMin * 4 + p.vigMin * 8) / 60;
+  if (met < 20) tryIt('Move 300 minutes a week', { modMin: Math.max(p.modMin, 300 - p.vigMin * 2) }, 'Twice the WHO minimum; brisk walking counts.');
+  if (p.sitting === 'gt8' || p.sitting === '6to8') tryIt('Sit under 6 hours a day', { sitting: '4to6' }, 'Matters most if you are not very active.');
+  if (p.alcohol === 'current' && p.drinks > 7) tryIt('Cut to 7 drinks a week or fewer', { drinks: 7 }, `You drink about ${p.drinks} a week.`);
+  if (p.sleep !== '7to8') tryIt('Sleep 7–8 hours', { sleep: '7to8' }, '');
+  const diet = { fruitveg: '5+', procMeat: 'rare', sugary: 'rare', nuts: 'daily' };
+  if (Object.keys(diet).some((k) => p[k] !== diet[k])) tryIt('Eat 5 fruit & veg a day, nuts daily, little processed meat or soda', diet, '');
+  if (p.bp === '140s' || p.bp === 'gt160') tryIt('Get blood pressure treated and controlled', { bp: 'treated' }, '');
+  if (p.bp === 'unknown') L.push({ label: 'Measure your blood pressure', g: null, note: 'Hypertension is common, silent and treatable.' });
+  if (p.diabetes === 't2fair' || p.diabetes === 't2poor') tryIt('Bring HbA1c under 7%', { diabetes: 't2good' }, '');
+  if (p.social === 'isolated') tryIt('Build regular social contact', { social: 'average' }, '');
+  return L.sort((a, b) => (b.g ?? -1) - (a.g ?? -1));
+}
+
+function update() {
+  const p = readProfile();
+  const imp = segState.units === 'imperial';
+  const cat = p.bmi < 18.5 ? 'underweight' : p.bmi < 25 ? 'healthy range' : p.bmi < 30 ? 'overweight' : 'obese';
+  $('bmiOut').textContent = `BMI ${fmt(p.bmi)} — ${cat}`;
+  $('drinksV').textContent = $('drinks').value; $('modV').textContent = $('modMin').value; $('vigV').textContent = $('vigMin').value;
+  $('cigsL').hidden = !(p.smoking === 'current' || p.smoking === 'former'); $('quitL').hidden = p.smoking !== 'former';
+  $('smokeMore').hidden = p.smoking === 'never' || p.smoking === 'vape';
+  $('drinksL').hidden = p.alcohol !== 'current';
+  try { localStorage.setItem('deathclock', JSON.stringify({ seg: segState, f: Object.fromEntries(FIELDS.map((k) => [k, $(k).value])), c: p.conditions })); } catch (e) {}
+  if (!(p.age >= 0) || p.age > 119) { $('date').innerHTML = '<span class="warn">Enter a date of birth between today and 119 years ago.</span>'; state = null; return; }
+  const r = E.project(p);
+  const avg = E.project(p, { average: true });
+  const deathAt = new Date(p.now.getTime() + r.remaining * YEAR_MS);
+  state = { p, r, avg, deathAt };
+  renderStats(); renderCurve(); renderWeeks(); renderContrib(); renderMiles(); renderFacts();
+  const L = levers(p, r);
+  $('levers').innerHTML = L.length ? L.map((l) => `<div class="lev"><span>${esc(l.label)}</span><span class="num">${l.g == null ? '?' : '+' + fmt(l.g)} ${l.g == null ? '' : 'yrs'}</span>${l.note ? `<small>${esc(l.note)}</small>` : ''}</div>`).join('') : '<p class="hint">Nothing left to improve among the factors measured here. Keep it up.</p>';
+  tick();
+}
+
+function renderStats() {
+  const { p, r, avg } = state;
+  const d = r.remaining - avg.remaining;
+  const odds = r.mortality1y;
+  const lab = `${SEX_WORD[p.sex]} aged ${Math.floor(p.age)} in ${p.country.name}`;
+  $('avgLab').textContent = `Average ${lab}`;
+  $('date').innerHTML = `Expected death: <b>${state.deathAt.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</b>, at age ${fmt(r.expectedAge)}.`;
+  const s = [
+    [fmt(r.expectedAge), 'expected age at death'],
+    [fmt(p.age + r.median), 'median: half of people like you die before'],
+    [`${Math.round(p.age + r.p10)}–${Math.round(p.age + r.p90)}`, '80% chance you die in this age range'],
+    [(d >= 0 ? '+' : '−') + fmt(Math.abs(d)), `years vs the average ${SEX_WORD[p.sex]} your age here`],
+    [odds < 0.001 ? '1 in ' + fmtInt(1 / odds) : fmt(odds * 100, 2) + '%', 'chance of dying in the next 12 months'],
+    [fmt(100 * p.age / r.expectedAge, 0) + '%', 'of your expected life already lived'],
+  ];
+  $('stats').innerHTML = s.map(([v, t]) => `<div class="stat"><span class="num">${v}</span><p>${t}</p></div>`).join('');
+  $('curveTitle').textContent = `Chance you are still alive, by age (you: ${fmt(r.expectedAge)}, average: ${fmt(avg.expectedAge)})`;
+}
+
+const curveBox = $('curve');
+function renderCurve() {
+  if (!state) return;
+  const { p, r, avg } = state;
+  const W = curveBox.clientWidth, H = curveBox.clientHeight, m = { l: 40, r: 14, t: 12, b: 28 };
+  const a0 = p.age, a1 = Math.max(a0 + 10, Math.min(115, Math.ceil((a0 + Math.max(r.p99, avg.p99)) / 5) * 5));
+  const X = (a) => m.l + (a - a0) / (a1 - a0) * (W - m.l - m.r), Y = (v) => m.t + (1 - v) * (H - m.t - m.b);
+  const path = (res) => { let d = ''; for (let i = 0; i < res.S.length; i += 3) { const a = a0 + i * res.h; if (a > a1) break; d += (d ? 'L' : 'M') + X(a).toFixed(1) + ',' + Y(res.S[i]).toFixed(1); } return d; };
+  let g = '';
+  for (const v of [0, .25, .5, .75, 1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text>`;
+  const step = (a1 - a0) > 60 ? 20 : 10; const every = W < 520 ? 2 : 1; let n = 0;
+  for (let a = Math.ceil(a0 / step) * step; a <= a1; a += step) { if (n++ % every === 0) g += `<text x="${X(a)}" y="${H - 8}" text-anchor="middle">${a}</text>`; }
+  const area = path(r) + `L${X(Math.min(a1, a0 + (r.S.length - 1) * r.h))},${Y(0)}L${X(a0)},${Y(0)}Z`;
+  const ex = X(r.expectedAge), ey = Y(r.surviveTo(r.expectedAge));
+  const right = ex > W * 0.6;
+  curveBox.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Survival curve">${g}
+    <path d="${area}" fill="var(--redsoft)"/>
+    <path d="${path(avg)}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 4"/>
+    <path d="${path(r)}" fill="none" stroke="var(--red)" stroke-width="3"/>
+    <line x1="${ex}" x2="${ex}" y1="${ey}" y2="${Y(0)}" stroke="var(--red)" stroke-width="1"/>
+    <circle cx="${ex}" cy="${ey}" r="5" fill="var(--red)"/>
+    <text x="${ex + (right ? -10 : 10)}" y="${ey - 8}" text-anchor="${right ? 'end' : 'start'}" style="fill:var(--ink)">expected ${fmt(r.expectedAge)}</text></svg>`;
+}
+const curveRO = new ResizeObserver(renderCurve); curveRO.observe(curveBox);
+
+const weeksBox = $('weeks');
+function renderWeeks() {
+  if (!state) return;
+  const { p, r } = state;
+  // canvas can't read light-dark(); resolve theme colours through a probe element
+  const probe = document.createElement('i'); weeksBox.appendChild(probe);
+  const col = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+  const ink = col('--ink'), red = col('--red'), rule = col('--rule'), mute = col('--mute');
+  const years = Math.max(90, Math.min(115, Math.ceil(p.age + r.p99) + 1));
+  const W = weeksBox.clientWidth, lab = 26;
+  // wide screens: one column per year (weeks run down); narrow: one row per year
+  const wide = W >= 640;
+  const cell = wide ? Math.min(13, (W - 4) / years) : (W - lab) / 52;
+  const gap = cell > 6 ? 1.2 : cell > 3.5 ? 0.6 : 0;
+  const H = Math.ceil(wide ? 52 * cell + 20 : years * cell + 2);
+  if (Math.abs(weeksBox.clientHeight - H) > 1) weeksBox.style.height = H + 'px';
+  const c = document.createElement('canvas'); const dpr = window.devicePixelRatio || 1;
+  c.width = W * dpr; c.height = H * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr);
+  const ox = wide ? Math.max(0, (W - cell * years) / 2) : lab;
+  const pos = (y, w) => wide ? [ox + y * cell, w * cell] : [ox + w * cell, y * cell];
+  const deathWeek = Math.floor(r.expectedAge * 52.1775);
+  const nowWeek = Math.floor(p.age * 52.1775);
+  x.font = '11px Inter, sans-serif'; x.textAlign = 'right';
+  for (let y = 0; y < years; y++) {
+    x.globalAlpha = 1; x.fillStyle = mute;
+    if (y % 10 === 0) { if (wide) { x.textAlign = 'left'; x.fillText(String(y), ox + y * cell, 52 * cell + 14); } else x.fillText(String(y), ox - 6, y * cell + cell - 1); }
+    for (let w = 0; w < 52; w++) {
+      const wk = y * 52.1775 + w;
+      let alpha, c = ink;
+      if (wk < nowWeek) alpha = 1;
+      else { const sv = r.surviveTo(wk / 52.1775); alpha = 0.12 + 0.5 * sv; c = sv < 0.01 ? rule : mute; if (sv < 0.01) alpha = 1; }
+      if (y === Math.floor(r.expectedAge) && w === Math.floor((r.expectedAge % 1) * 52)) { c = red; alpha = 1; }
+      x.globalAlpha = alpha;
+      x.fillStyle = c;
+      if (wk >= nowWeek && wk < nowWeek + 1) { x.fillStyle = red; x.globalAlpha = 1; }
+      const [px, py] = pos(y, w);
+      x.fillRect(px, py, cell - gap, cell - gap);
+    }
+  }
+  weeksBox.replaceChildren(c);
+  $('weeksTitle').textContent = `${fmtInt(nowWeek)} weeks lived, about ${fmtInt(r.remaining * 52.1775)} to go`;
+}
+const weeksRO = new ResizeObserver(renderWeeks); weeksRO.observe(weeksBox);
+
+function renderContrib() {
+  const { p, r } = state;
+  const c = E.contributions(p, r).filter((x) => Math.abs(x.years) >= 0.05).sort((a, b) => a.years - b.years);
+  const max = Math.max(1, ...c.map((x) => Math.abs(x.years)));
+  $('contrib').innerHTML = c.length ? c.map((x) => { const w = Math.abs(x.years) / max * 50; return `<div class="bar"><span>${esc(x.label)}</span><div class="track"><div class="fill ${x.years < 0 ? 'neg' : 'pos'}" style="${x.years < 0 ? `right:50%` : `left:50%`};width:${w}%"></div></div><span class="val">${x.years > 0 ? '+' : '−'}${fmt(Math.abs(x.years))} y</span></div>`; }).join('') : '<p class="hint">Your answers are all close to average.</p>';
+  const tot = r.remaining - state.avg.remaining;
+  $('contribTitle').textContent = `Your answers ${tot >= 0 ? 'add' : 'cost'} ${fmt(Math.abs(tot))} years`;
+}
+
+function renderMiles() {
+  const { p, r, avg } = state;
+  const ages = [50, 60, 70, 75, 80, 85, 90, 95, 100, 105].filter((a) => a > p.age).slice(0, 8);
+  const pct = (v) => v >= 0.995 ? '>99%' : v < 0.001 ? '<0.1%' : v < 0.01 ? fmt(v * 100, 1) + '%' : Math.round(v * 100) + '%';
+  $('miles').innerHTML = ages.map((a) => { const v = r.surviveTo(a), g = avg.surviveTo(a); return `<div class="mile"><span>Age ${a}</span><div class="mtrack"><span style="width:${v * 100}%"></span><em style="left:${g * 100}%"></em></div><span class="val">${pct(v)}</span></div>`; }).join('');
+}
+
+function renderFacts() {
+  const { p, r } = state;
+  const yrs = r.remaining, days = yrs * 365.2425;
+  const bpm = { lt60: 56, '60to69': 65, '70to79': 75, '80to89': 85, gt90: 95, unknown: 70 }[p.rhr];
+  const sleepH = { lt5: 4.5, '5to6': 5.75, '7to8': 7.5, '9': 9, gt10: 10.5 }[p.sleep];
+  const f = [
+    [fmtInt(days), 'days'], [fmtInt(days / 7), 'weekends'], [fmtInt(yrs), 'summers and birthdays'],
+    [fmtInt(days / 29.5306), 'full moons'], [fmt(bpm * 60 * 24 * days / 1e9, 2) + ' bn', `heartbeats at ${bpm} bpm`],
+    [fmt(15 * 60 * 24 * days / 1e6, 0) + ' m', 'breaths'], [fmt(sleepH * days / 24, 1), 'years asleep'],
+    [fmtInt(yrs * 4), 'seasons']
+  ];
+  $('facts').innerHTML = f.map(([v, t]) => `<div><span class="num">${v}</span><span>${t}</span></div>`).join('');
+}
+
+const pad = (n, l = 2) => String(n).padStart(l, '0');
+function tick() {
+  if (!state) return;
+  let ms = Math.max(0, state.deathAt - Date.now());
+  const y = Math.floor(ms / YEAR_MS); ms -= y * YEAR_MS;
+  const d = Math.floor(ms / 864e5); ms -= d * 864e5;
+  const h = Math.floor(ms / 36e5); ms -= h * 36e5;
+  const m = Math.floor(ms / 6e4); ms -= m * 6e4;
+  const s = Math.floor(ms / 1e3);
+  $('cy').textContent = y; $('cd').textContent = pad(d, 3); $('ch').textContent = pad(h); $('cm').textContent = pad(m); $('cs').textContent = pad(s);
+  $('miniClock').textContent = `${y}y ${d}d ${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+const clock = setInterval(tick, 1000);
+
+let timer = null;
+$('f').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 120); });
+$('reset').addEventListener('click', () => { FIELDS.forEach((k) => { $(k).value = initial[k]; }); document.querySelectorAll('#conditions input').forEach((i) => { i.checked = false; }); Object.entries(DEFAULTS).forEach(([k, v]) => setSeg(k, v)); syncUnits(); update(); });
+
+try {
+  const saved = JSON.parse(localStorage.getItem('deathclock') || 'null');
+  if (saved) {
+    Object.entries(saved.f || {}).forEach(([k, v]) => { if ($(k) && v !== '' && v != null) $(k).value = v; });
+    Object.entries(saved.seg || {}).forEach(([k, v]) => setSeg(k, v));
+    (saved.c || []).forEach((v) => { const i = document.querySelector(`#conditions input[value="${v}"]`); if (i) i.checked = true; });
+    $('metricRow').hidden = segState.units === 'imperial'; $('impRow').hidden = segState.units !== 'imperial';
+  }
+} catch (e) {}
+update();
+}
+</script>

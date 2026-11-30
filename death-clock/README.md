@@ -1,0 +1,28 @@
+# Death Clock
+
+A life-expectancy calculator that counts down to your statistically expected date of death.
+Open `index.html` in a browser (no build step, no server; everything runs locally).
+
+## How the estimate is made
+
+1. **Baseline** – WHO Global Health Estimates 2023 life tables (age-specific death rates, 185 countries, by sex),
+   interpolated to single years of age and extended past 85 with a Kannisto curve fitted to WHO's life expectancy at 85.
+   The rebuilt tables match WHO's published life expectancy at 0, 65 and 85 within ~0.1 year on average.
+2. **Future progress** – optional cohort projection with death rates falling 1%/yr (moderate) or 1.8%/yr (optimistic).
+3. **Personal risk** – published all-cause hazard ratios for 15 factors (smoking, BMI, activity, sitting, alcohol, diet,
+   sleep, resting heart rate, social ties, relationship, income, parental longevity, blood pressure, diabetes, chronic
+   conditions), normalised by WHO national prevalence so an average person gets the national table, attenuated with age,
+   and combined with overlap correction. Sources are listed in the app.
+
+## Files
+
+- `index.html` – the app
+- `engine.js` – actuarial engine (works in the browser and in Node)
+- `data.js` – generated WHO data
+- `tools/build_data.py` – regenerates `data.js` from WHO GHO API downloads (`LIFE_0000000029`, `LIFE_0000000035`,
+  `M_Est_tob_curr`, `NCD_BMI_30A`, `NCD_PAA`, `BP_04`, `NCD_DIABETES_PREVALENCE_AGESTD`, `DIMENSION/COUNTRY/DimensionValues`
+  from `https://ghoapi.azureedge.net/api/`)
+- `tools/validate-baseline.js <ex.json>` – compares rebuilt life expectancy with WHO's
+- `tools/validate-risk.js` – checks risk-factor effects against the published studies
+
+This is a statistical estimate, not medical advice.
