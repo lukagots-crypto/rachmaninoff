@@ -207,6 +207,38 @@
       },
       pop(age, c, w) { return 1; }
     },
+    // ---- stress and mind ----
+    {
+      id: 'stress', label: 'Stress', kind: 'life',
+      hr(p) { // PSS-4 score 0-16 (Cohen 1983). Nielsen 2008 Am J Epidemiol: high vs low perceived stress HR ~1.3; Russ 2012 BMJ dose-response
+        if (p.pss == null) return null;
+        return lerpTable([[0, 0.96], [4, 1.0], [8, 1.08], [12, 1.2], [16, 1.36]], p.pss);
+      },
+      pop(age, c, w) { return mix([[0.3, 0.98], [0.35, 1.04], [0.25, 1.13], [0.1, 1.27]], w); }
+    },
+    {
+      id: 'mood', label: 'Low mood', kind: 'life',
+      hr(p) { // PHQ-2 score 0-6 (Kroenke 2003). Cuijpers 2014 Am J Psychiatry: depression RR 1.52; Russ 2012 BMJ
+        if (p.phq == null) return null;
+        return lerpTable([[0, 1.0], [1, 1.03], [2, 1.1], [3, 1.25], [4, 1.35], [6, 1.52]], p.phq);
+      },
+      pop(age, c, w) { return mix([[0.55, 1.0], [0.18, 1.03], [0.12, 1.1], [0.08, 1.25], [0.07, 1.42]], w); }
+    },
+    {
+      id: 'optimism', label: 'Outlook', kind: 'life',
+      hr(p) { return { sd: 1.12, d: 1.06, n: 1.0, a: 0.95, sa: 0.88 }[p.optimism] ?? null; }, // Rozanski 2019 JAMA Netw Open: optimism RR 0.86
+      pop(age, c, w) { return mix([[0.05, 1.12], [0.12, 1.06], [0.28, 1.0], [0.4, 0.95], [0.15, 0.88]], w); }
+    },
+    {
+      id: 'purpose', label: 'Sense of purpose', kind: 'life',
+      hr(p) { return { sd: 1.25, d: 1.12, n: 1.03, a: 0.95, sa: 0.88 }[p.purpose] ?? null; }, // Cohen 2016 Psychosom Med RR 0.83; Alimujiang 2019 JAMA Netw Open
+      pop(age, c, w) { return mix([[0.04, 1.25], [0.1, 1.12], [0.24, 1.03], [0.42, 0.95], [0.2, 0.88]], w); }
+    },
+    {
+      id: 'work', label: 'Working hours', kind: 'life',
+      hr(p) { return { lt35: 1.0, '35to40': 1.0, '41to54': 1.02, gt55: 1.09, none: null }[p.workHours] ?? null; }, // Kivimaki 2015 Lancet; Pega 2021 WHO/ILO Environ Int
+      pop(age, c, w) { return mix([[0.25, 1.0], [0.45, 1.0], [0.2, 1.02], [0.1, 1.09]], w); }
+    },
     {
       // Diagnosed-disease factors: your answer describes today. If you are free of a disease now you still
       // face the normal chance of developing it later, so future risk = 1 + P(new case by that age) x (HR - 1).

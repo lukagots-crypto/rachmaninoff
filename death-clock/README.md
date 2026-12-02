@@ -1,6 +1,6 @@
 # Death Clock
 
-A questionnaire game (30–33 questions, one at a time) that counts down to your statistically expected date of death. A live estimate in the corner moves with every answer.
+A questionnaire game (36–39 questions, one at a time, including validated stress and mood screens: PSS-4 and PHQ-2) that counts down to your statistically expected date of death. A live estimate in the corner moves with every answer.
 Open `index.html` in a browser (no build step, no server; everything runs locally).
 
 ## How the estimate is made
@@ -9,14 +9,15 @@ Open `index.html` in a browser (no build step, no server; everything runs locall
    interpolated to single years of age and extended past 85 with a Kannisto curve fitted to WHO's life expectancy at 85.
    The rebuilt tables match WHO's published life expectancy at 0, 65 and 85 within ~0.1 year on average.
 2. **Future progress** – optional cohort projection with death rates falling 1%/yr (moderate) or 1.8%/yr (optimistic).
-3. **Personal risk** – published all-cause hazard ratios for 15 factors (smoking, BMI, activity, sitting, alcohol, diet,
-   sleep, resting heart rate, social ties, relationship, income, parental longevity, blood pressure, diabetes, chronic
-   conditions), normalised by WHO national prevalence so an average person gets the national table, attenuated with age,
+3. **Personal risk** – published all-cause hazard ratios for 20 factors (smoking, BMI, activity, sitting, alcohol, diet,
+   sleep, resting heart rate, perceived stress, low mood, optimism, sense of purpose, working hours, social ties,
+   relationship, income, parental longevity, blood pressure, diabetes, chronic conditions), normalised by WHO national prevalence so an average person gets the national table, attenuated with age,
    and combined with overlap correction. Sources are listed in the app.
 
 ## Files
 
 - `index.html` – the app
+- `death-clock.html` – the same app in one self-contained file, for sending to people
 - `engine.js` – actuarial engine (works in the browser and in Node)
 - `data.js` – generated WHO data
 - `tools/build_data.py` – regenerates `data.js` from WHO GHO API downloads (`LIFE_0000000029`, `LIFE_0000000035`,

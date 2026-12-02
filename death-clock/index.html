@@ -2,90 +2,108 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday, quiet: a game played one question at a time
-   IDEA a blank card with one question; a small clock in the corner that moves with every answer
-   PICTURE the live estimate while playing; at the end, the death date and a hairline survival curve
-   COLOUR white ground, black ink, one red for time and loss, one green for gains; night = near-black, white ink
-   TYPE Inter Tight 200/300 large + Inter
-   LAYOUT one centred 640px column on every screen; top bar with progress, bottom bar with live estimate */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f0f);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#8b8b8b,#8f8f8f);--rule:light-dark(#ececec,#262626);--hover:light-dark(#f6f6f6,#1a1a1a);--red:light-dark(#e0301e,#ff5a47);--green:light-dark(#1f8a55,#4fc287)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
+/* VOICE everyday app, after dark: a countdown you can't look away from
+   IDEA a phone app whose clock is always running; every answer winds it forward or back
+   PICTURE the ticking clock card pinned at the top of every question; at the end, five big digit tiles
+   COLOUR near-black ground, white ink, red for time running out, green for time won back (one fixed night palette)
+   TYPE Inter Tight 200-500 for digits and questions + Inter
+   LAYOUT one 560px app column centred on any screen; clock card, question, answers, back */
+:root{color-scheme:dark;--bg:#0a0a0b;--s1:#141416;--s2:#1c1c1f;--line:#2a2a2e;--ink:#f5f5f6;--mute:#8e8e95;--red:#ff453a;--green:#32d583}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
-.app{min-height:100%;display:grid;grid-template-rows:auto 1fr auto;max-width:640px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:20px 0;font-size:14px;color:var(--mute)}
-.brand{color:var(--ink);font-weight:500}
-.bar{height:2px;background:var(--rule);margin-top:12px;grid-column:1/-1}
-.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
-main{padding-block:7vh 32px}
-.k{font-size:14px;color:var(--mute);margin:0 0 10px}
-h1,h2{font:300 clamp(30px,6vw,44px)/1.1 'Inter Tight',Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
-.sub{color:var(--mute);margin:0 0 28px;max-width:52ch}
-.opts{display:grid;gap:8px}
-.opt{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;width:100%;text-align:left;font:16px Inter,sans-serif;color:var(--ink);background:none;border:1px solid var(--rule);border-radius:10px;padding:14px 16px;min-height:54px;cursor:pointer;transition:background .15s,border-color .15s}
-.opt:hover{background:var(--hover);border-color:var(--mute)}
-.opt:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
-.opt kbd{font:12px Inter,sans-serif;color:var(--mute);border:1px solid var(--rule);border-radius:5px;width:22px;height:22px;display:grid;place-items:center}
-.opt[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.opt[aria-pressed=true] kbd{color:var(--bg);border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:12px;margin-bottom:16px}
-label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
-input,select{font:300 22px 'Inter Tight',Inter,sans-serif;color:var(--ink);background:var(--bg);border:0;border-bottom:1px solid var(--mute);border-radius:0;padding:8px 2px;width:100%;min-height:48px}
-select{font-size:18px}
-.units{display:flex;gap:16px;margin-bottom:20px;font-size:14px}
-.units button{background:none;border:0;padding:6px 0;font:14px Inter,sans-serif;color:var(--mute);cursor:pointer;border-bottom:1px solid transparent}
-.units button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
-.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}
-.btn{font:500 15px Inter,sans-serif;border-radius:999px;padding:12px 22px;min-height:46px;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:var(--bg)}
-.btn.ghost{background:none;color:var(--ink);border-color:var(--rule)}
-.btn:disabled{opacity:.35;cursor:default}
-.why{font-size:14px;color:var(--mute);margin:22px 0 0;max-width:56ch}
-.err{color:var(--red);font-size:14px;margin:8px 0 0}
-.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:14px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
-.back{background:none;border:0;color:var(--mute);font:14px Inter,sans-serif;cursor:pointer;padding:8px 0}
-.back:hover{color:var(--ink)}
-.live{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-.live b{font:300 26px 'Inter Tight',Inter,sans-serif;color:var(--ink)}
-.delta{font-size:14px;transition:opacity .6s}
+.app{min-height:100%;max-width:560px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;padding-block:18px 12px;font-size:14px;color:var(--mute)}
+.brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:600;letter-spacing:.01em}
+.brand svg{width:16px;height:16px}
+.clock{position:sticky;top:0;z-index:5;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px 16px 12px;margin-bottom:22px;box-shadow:0 12px 24px -12px #000}
+.clock .lab{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.digits{font:300 clamp(30px,8.6vw,44px)/1.15 'Inter Tight',Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em;margin:4px 0 2px;white-space:nowrap}
+.digits small{font-size:.45em;color:var(--mute);margin:0 .35em 0 .08em}
+.digits .s{color:var(--red)}
+.digits.off{color:var(--line)}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute)}
+.chip{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--s2);transition:opacity .6s}
 .up{color:var(--green)}.down{color:var(--red)}
-.fade{animation:in .28s ease-out}
-@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-/* results */
-.date{font:200 clamp(38px,8.5vw,64px)/1.05 'Inter Tight',Inter,sans-serif;letter-spacing:-.03em;margin:4px 0 14px}
-.count{font:300 clamp(20px,4.4vw,28px)/1.2 'Inter Tight',Inter,sans-serif;font-variant-numeric:tabular-nums;margin:0 0 30px}
-.count span{color:var(--red)}
-.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;border-block:1px solid var(--rule);padding-block:16px;margin-bottom:28px}
-.nums b{display:block;font:300 28px/1.1 'Inter Tight',Inter,sans-serif;white-space:nowrap}
-.nums span{font-size:13px;color:var(--mute)}
-.fig{position:relative;height:210px;margin:4px 0 30px}
+.prog{height:3px;background:var(--s2);border-radius:2px;margin-top:10px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.cat{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:8px}
+.cat b{color:var(--red);font-weight:500}
+h1{font:400 clamp(24px,6vw,30px)/1.2 'Inter Tight',Inter,sans-serif;letter-spacing:-.01em;margin:0 0 8px}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.opts{display:grid;gap:8px;margin-top:16px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:16px Inter,sans-serif;color:var(--ink);background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-height:54px;cursor:pointer;transition:background .15s,border-color .15s}
+.opt:hover{background:var(--s2)}
+.opt .dot{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--mute)}
+.opt[aria-pressed=true]{border-color:var(--ink);background:var(--s2)}
+.opt[aria-pressed=true] .dot{border:5px solid var(--ink)}
+.opt kbd{margin-left:auto;font:12px Inter,sans-serif;color:var(--mute)}
+.opt:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,.units button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(7em,1fr));gap:10px;margin:16px 0 12px}
+label{display:grid;gap:6px;font-size:13px;color:var(--mute)}
+input,select{font:300 22px 'Inter Tight',Inter,sans-serif;color:var(--ink);background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:52px;color-scheme:dark}
+select{font-size:18px}
+.units{display:inline-flex;background:var(--s1);border:1px solid var(--line);border-radius:999px;padding:3px;margin-top:6px}
+.units button{background:none;border:0;border-radius:999px;padding:7px 14px;font:500 13px Inter,sans-serif;color:var(--mute);cursor:pointer}
+.units button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.btn{font:600 15px Inter,sans-serif;border-radius:999px;padding:14px 24px;min-height:50px;cursor:pointer;border:0;background:var(--ink);color:var(--bg)}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:var(--s1);color:var(--ink);border:1px solid var(--line)}
+.why{font-size:13px;color:var(--mute);margin:18px 0 0;padding-left:12px;border-left:2px solid var(--line)}
+.err{color:var(--red);font-size:14px;margin:8px 0 0}
+.back{background:none;border:0;color:var(--mute);font:14px Inter,sans-serif;cursor:pointer;padding:16px 0 0;align-self:flex-start}
+.back:hover{color:var(--ink)}
+.fade{animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* intro + results */
+.hero{text-align:center;padding-block:7vh 10px}
+.hero h1{font-size:clamp(30px,8vw,40px);margin-bottom:10px}
+.hero p{color:var(--mute);margin:0 auto 26px;max-width:40ch}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0 14px}
+.tile{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:10px 4px 8px;text-align:center}
+.tile b{display:block;font:300 clamp(24px,7vw,38px)/1 'Inter Tight',Inter,sans-serif;font-variant-numeric:tabular-nums}
+.tile span{font-size:11px;color:var(--mute)}
+.tile.s b{color:var(--red)}
+.when{text-align:center;margin:0 0 22px;color:var(--mute)}
+.when b{display:block;font:400 22px/1.3 'Inter Tight',Inter,sans-serif;color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:8px}
+.cards .card{margin:0}
+.card .n{font:300 30px/1.1 'Inter Tight',Inter,sans-serif;white-space:nowrap}
+.card p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+h3{font:500 17px Inter,sans-serif;margin:0 0 6px}
+.fig{position:relative;height:190px;margin-top:6px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{font:12px Inter,sans-serif;fill:var(--mute)}
-h3{font:400 20px 'Inter Tight',Inter,sans-serif;margin:0 0 12px}
-.list{display:grid;margin-bottom:30px}
-.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.li:first-of-type{border-top:0}
 .li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
-details{border-top:1px solid var(--rule);padding-block:12px;font-size:14px;color:var(--mute)}
+.note{border-color:color-mix(in srgb,var(--green) 40%,var(--line))}
+.note p{color:var(--ink);font-size:14px}
+details{font-size:14px;color:var(--mute)}
 summary{cursor:pointer;color:var(--ink)}
-details p,details li{max-width:60ch}
-@media(max-width:480px){.nums{gap:10px}.nums b{font-size:24px}main{padding-block:5vh 24px}}
-@media(prefers-reduced-motion:reduce){.fade{animation:none}.bar i{transition:none}}
+details p{max-width:60ch}
+@media(max-width:400px){.tile span{font-size:10px}.card .n{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.fade{animation:none}.prog i{transition:none}}
 </style>
 
 <div class="app">
-  <div>
-    <div class="top"><span class="brand">Death Clock</span><span id="step"></span></div>
-    <div class="bar"><i id="prog"></i></div>
+  <div class="top">
+    <span class="brand"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h10M3 14.5h10M4 1.5c0 4 4 4.5 4 6.5S4 10.5 4 14.5M12 1.5c0 4-4 4.5-4 6.5s4 2.5 4 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M6 13.8h4L8 11.5z" fill="#ff453a"/></svg>Death Clock</span>
+    <span id="step"></span>
+  </div>
+  <div class="clock" id="clock" hidden>
+    <div class="lab"><span>Time left</span><span id="expAge"></span></div>
+    <div class="digits off" id="digits">––<small>y</small>–––<small>d</small>––:––:––</div>
+    <div class="meta"><span id="clockNote">Answer 3 questions to start your clock</span><span class="chip" id="delta" style="opacity:0"></span></div>
+    <div class="prog"><i id="prog"></i></div>
   </div>
   <main id="main" aria-live="polite"></main>
-  <div class="foot" id="foot">
-    <button class="back" id="back" type="button">← Back</button>
-    <div class="live" id="live" hidden><span>Estimate</span><b id="liveAge">–</b><span class="delta" id="delta"></span></div>
-  </div>
+  <button class="back" id="back" type="button" hidden>← Back</button>
 </div>
 
 <script src="data.js"></script>
@@ -97,52 +115,63 @@ const $ = (id) => document.getElementById(id);
 const YEAR_MS = 365.2425 * 864e5;
 const fmt = (v, d = 1) => v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const yes = [['No', 'no'], ['Yes', 'yes']];
-const cond = (id, q, why) => ({ id, q, why, opts: yes, factor: 'conditions' });
+const pad = (n, l = 2) => String(n).padStart(l, '0');
+
+const PSS = [['Never', 0], ['Almost never', 1], ['Sometimes', 2], ['Fairly often', 3], ['Very often', 4]];
+const PSSR = PSS.map(([l], i) => [l, 4 - i]); // reverse-scored items
+const PHQ = [['Not at all', 0], ['Several days', 1], ['More than half the days', 2], ['Nearly every day', 3]];
+const AGREE = [['Strongly disagree', 'sd'], ['Disagree', 'd'], ['Neither', 'n'], ['Agree', 'a'], ['Strongly agree', 'sa']];
 
 // ----- the questions -----
 const Q = [
-  { id: 'sex', q: 'Are you…', opts: [['Male', 'm'], ['Female', 'f'], ['Other / rather not say', 'x']], why: 'Women outlive men in every country, by about five years worldwide.' },
-  { id: 'dob', q: 'When were you born?', type: 'date', why: 'Every birthday you survive raises the age you can expect to reach.' },
-  { id: 'country', q: 'Where do you live?', type: 'country', why: 'Life expectancy at birth ranges from about 55 to 86 years between countries.' },
-  { id: 'body', q: 'How tall are you, and what do you weigh?', type: 'body', factor: 'bmi', why: 'Lowest risk sits at a BMI of 20 to 25. A BMI over 40 costs 6 to 14 years (Kitahara, PLoS Med 2014).' },
-  { id: 'smoking', q: 'Have you ever smoked?', factor: 'smoking', opts: [['Never', 'never'], ['I used to', 'former'], ['Yes, I smoke', 'current'], ['I only vape', 'vape']], why: 'Smokers lose about ten years of life (Jha, NEJM 2013).' },
-  { id: 'cigs', q: 'How many cigarettes a day (or did you)?', when: (a) => a.smoking === 'current' || a.smoking === 'former', factor: 'smoking', opts: [['Fewer than 10', 'light'], ['10 to 19', 'moderate'], ['20 or more', 'heavy']] },
-  { id: 'quit', q: 'How long ago did you quit?', when: (a) => a.smoking === 'former', factor: 'smoking', opts: [['Less than a year', 0], ['1 to 4 years', 2.5], ['5 to 9 years', 7], ['10 to 19 years', 15], ['20 years or more', 25]], why: 'Quitting before 40 wins back about 90% of the lost decade.' },
-  { id: 'alcohol', q: 'Do you drink alcohol?', factor: 'alcohol', opts: [['Never have', 'never'], ['I stopped', 'former'], ['Yes', 'current']] },
-  { id: 'drinks', q: 'How many drinks in a typical week?', sub: 'One drink is a small beer, a glass of wine or a shot.', when: (a) => a.alcohol === 'current', factor: 'alcohol', opts: [['1 to 3', 2], ['4 to 7', 5.5], ['8 to 14', 11], ['15 to 21', 18], ['22 to 35', 28], ['More than 35', 45]], why: 'Above about 7 drinks a week, risk climbs steadily (Wood, Lancet 2018).' },
-  { id: 'modDays', q: 'On how many days a week do you move briskly for 30 minutes?', sub: 'Walking fast, cycling, gardening, active work.', factor: 'activity', opts: [['None', 0], ['1 or 2', 45], ['3 or 4', 105], ['5 or 6', 165], ['Every day', 210]] },
-  { id: 'vig', q: 'How much hard exercise do you do a week?', sub: 'Running, fast cycling, sport that leaves you breathless.', factor: 'activity', opts: [['None', 0], ['Under an hour', 30], ['1 to 2½ hours', 100], ['2½ to 5 hours', 220], ['More than 5 hours', 360]], why: 'Two to five times the minimum activity cuts death rates by almost 40% (Arem, JAMA IM 2015).' },
-  { id: 'sitting', q: 'How many hours a day do you spend sitting?', factor: 'sitting', opts: [['Under 4', 'lt4'], ['4 to 6', '4to6'], ['6 to 8', '6to8'], ['More than 8', 'gt8']], why: 'Long sitting matters mainly for people who do little exercise (Ekelund, Lancet 2016).' },
-  { id: 'sleep', q: 'How much do you sleep on a normal night?', factor: 'sleep', opts: [['Under 5 hours', 'lt5'], ['5 to 6 hours', '5to6'], ['7 to 8 hours', '7to8'], ['About 9 hours', '9'], ['10 hours or more', 'gt10']] },
-  { id: 'fruitveg', q: 'How many portions of fruit and vegetables do you eat a day?', factor: 'diet', opts: [['0 or 1', '0-1'], ['About 2', '2'], ['3 or 4', '3-4'], ['5 or more', '5+']], why: 'Five a day is linked to 13% lower mortality than two a day (Wang, Circulation 2021).' },
-  { id: 'procMeat', q: 'How often do you eat bacon, ham, sausages or other processed meat?', factor: 'diet', opts: [['Rarely or never', 'rare'], ['1 to 3 times a week', 'weekly'], ['4 to 6 times a week', 'often'], ['Every day', 'daily']] },
-  { id: 'sugary', q: 'How often do you have sugary drinks?', sub: 'Soda, sweetened juice, energy drinks.', factor: 'diet', opts: [['Less than once a month', 'rare'], ['A few times a week', 'weekly'], ['About one a day', 'daily'], ['Two or more a day', 'multi']] },
-  { id: 'nuts', q: 'How often do you eat a handful of nuts?', factor: 'diet', opts: [['Rarely', 'none'], ['1 to 4 times a week', 'some'], ['Almost every day', 'daily']], why: 'A daily handful is linked to about 20% lower mortality (Aune, BMC Med 2016).' },
-  { id: 'bp', q: 'What was your last blood pressure reading (top number)?', factor: 'bp', opts: [["I don't know", 'unknown'], ['Under 120', 'lt120'], ['120 to 129', '120s'], ['130 to 139', '130s'], ['140 to 159, not treated', '140s'], ['160 or more', 'gt160'], ['On medication and under control', 'treated']] },
-  { id: 'rhr', q: 'What is your resting heart rate?', sub: 'Count your pulse for 30 seconds while sitting, then double it.', factor: 'heartrate', opts: [["I don't know", 'unknown'], ['Under 60', 'lt60'], ['60 to 69', '60to69'], ['70 to 79', '70to79'], ['80 to 89', '80to89'], ['90 or more', 'gt90']] },
-  { id: 'diabetes', q: 'Do you have diabetes?', factor: 'diabetes', opts: [['No', 'none'], ['Prediabetes', 'pre'], ['Type 2, HbA1c under 7%', 't2good'], ['Type 2, HbA1c 7–8% or unsure', 't2fair'], ['Type 2, HbA1c over 8%', 't2poor'], ['Type 1', 't1']] },
-  cond('chd', 'Have you had a heart attack or angina?', 'Coronary disease roughly doubles the yearly risk of death.'),
-  cond('stroke', 'Have you had a stroke?'),
-  cond('hf', 'Have you been diagnosed with heart failure?'),
-  cond('afib', 'Do you have atrial fibrillation (an irregular heartbeat)?'),
-  cond('copd', 'Do you have COPD, emphysema or chronic bronchitis?'),
-  cond('ckd', 'Do you have chronic kidney disease?'),
-  cond('cancer', 'Have you had cancer that is now in remission?', 'Active cancer changes survival far more than this game can show. Ask your doctor.'),
-  { id: 'social', q: 'How connected do you feel to other people?', factor: 'social', opts: [['Close friends and family I see often', 'strong'], ['About average', 'average'], ['Often lonely or isolated', 'isolated']], why: 'Loneliness raises mortality about as much as obesity (Holt-Lunstad 2015).' },
-  { id: 'partner', q: 'Are you…', factor: 'partner', opts: [['Married or living with a partner', 'partnered'], ['Never married', 'never'], ['Divorced or separated', 'divorced'], ['Widowed', 'widowed']] },
-  { id: 'income', q: 'Compared with others in your country, your household income is…', factor: 'income', opts: [['In the bottom fifth', 'q1'], ['Below the middle', 'q2'], ['In the middle', 'q3'], ['Above the middle', 'q4'], ['In the top fifth', 'q5'], ['Rather not say', 'unknown']], why: 'In the US the richest 1% outlive the poorest 1% by 10 to 15 years (Chetty, JAMA 2016).' },
-  { id: 'mother', q: 'How long did your mother live?', factor: 'parents', opts: [['Died of illness before 70', 'lt70'], ['Into her 70s', '70s'], ['Into her 80s, or alive in her 80s', '80s'], ['90 or older', '90plus'], ['Alive and under 70, or unknown', 'unknown']] },
-  { id: 'father', q: 'And your father?', factor: 'parents', opts: [['Died of illness before 70', 'lt70'], ['Into his 70s', '70s'], ['Into his 80s, or alive in his 80s', '80s'], ['90 or older', '90plus'], ['Alive and under 70, or unknown', 'unknown']], why: 'Each decade your parents live past 70 lowers your risk by about 17% (Pilling, JACC 2016).' },
-  { id: 'feel', q: 'Last one. How fast do you think medicine will improve?', opts: [['Not at all: use today’s death rates', 'none'], ['Steadily, as it has for a century', 'moderate'], ['Faster than ever', 'optimistic']], why: 'Death rates have fallen about 1% a year in rich countries for a hundred years.' }
+  { cat: 'About you', id: 'sex', q: 'Are you…', opts: [['Male', 'm'], ['Female', 'f'], ['Other / rather not say', 'x']], why: 'Women outlive men in every country, by about five years worldwide (WHO).' },
+  { cat: 'About you', id: 'dob', q: 'When were you born?', type: 'date', why: 'Every birthday you survive raises the age you can expect to reach.' },
+  { cat: 'About you', id: 'country', q: 'Where do you live?', type: 'country', why: 'Life expectancy at birth ranges from about 55 to 86 years between countries (WHO 2023).' },
+  { cat: 'About you', id: 'body', q: 'How tall are you, and what do you weigh?', type: 'body', factor: 'bmi', why: 'Lowest risk sits at a BMI of 20 to 25. A BMI over 40 costs 6 to 14 years (Kitahara, PLoS Med 2014).' },
+  { cat: 'Habits', id: 'smoking', q: 'Have you ever smoked?', factor: 'smoking', opts: [['Never', 'never'], ['I used to', 'former'], ['Yes, I smoke', 'current'], ['I only vape', 'vape']], why: 'Smokers lose about ten years of life (Jha, NEJM 2013).' },
+  { cat: 'Habits', id: 'cigs', q: 'How many cigarettes a day (or did you)?', when: (a) => a.smoking === 'current' || a.smoking === 'former', factor: 'smoking', opts: [['Fewer than 10', 'light'], ['10 to 19', 'moderate'], ['20 or more', 'heavy']] },
+  { cat: 'Habits', id: 'quit', q: 'How long ago did you quit?', when: (a) => a.smoking === 'former', factor: 'smoking', opts: [['Less than a year', 0], ['1 to 4 years', 2.5], ['5 to 9 years', 7], ['10 to 19 years', 15], ['20 years or more', 25]], why: 'Quitting before 40 wins back about 90% of the lost decade (Jha, NEJM 2013).' },
+  { cat: 'Habits', id: 'alcohol', q: 'Do you drink alcohol?', factor: 'alcohol', opts: [['Never have', 'never'], ['I stopped', 'former'], ['Yes', 'current']] },
+  { cat: 'Habits', id: 'drinks', q: 'How many drinks in a typical week?', sub: 'One drink is a small beer, a glass of wine or a shot.', when: (a) => a.alcohol === 'current', factor: 'alcohol', opts: [['1 to 3', 2], ['4 to 7', 5.5], ['8 to 14', 11], ['15 to 21', 18], ['22 to 35', 28], ['More than 35', 45]], why: 'Above about 7 drinks a week, risk climbs steadily (Wood, Lancet 2018).' },
+  { cat: 'Movement & sleep', id: 'modDays', q: 'On how many days a week do you move briskly for 30 minutes?', sub: 'Walking fast, cycling, gardening, active work.', factor: 'activity', opts: [['None', 0], ['1 or 2', 45], ['3 or 4', 105], ['5 or 6', 165], ['Every day', 210]] },
+  { cat: 'Movement & sleep', id: 'vig', q: 'How much hard exercise do you do a week?', sub: 'Running, fast cycling, sport that leaves you breathless.', factor: 'activity', opts: [['None', 0], ['Under an hour', 30], ['1 to 2½ hours', 100], ['2½ to 5 hours', 220], ['More than 5 hours', 360]], why: 'Two to five times the minimum activity cuts death rates by almost 40% (Arem, JAMA Intern Med 2015).' },
+  { cat: 'Movement & sleep', id: 'sitting', q: 'How many hours a day do you spend sitting?', factor: 'sitting', opts: [['Under 4', 'lt4'], ['4 to 6', '4to6'], ['6 to 8', '6to8'], ['More than 8', 'gt8']], why: 'Long sitting matters mainly for people who do little exercise (Ekelund, Lancet 2016).' },
+  { cat: 'Movement & sleep', id: 'sleep', q: 'How much do you sleep on a normal night?', factor: 'sleep', opts: [['Under 5 hours', 'lt5'], ['5 to 6 hours', '5to6'], ['7 to 8 hours', '7to8'], ['About 9 hours', '9'], ['10 hours or more', 'gt10']], why: 'Both short and long sleep are linked to higher mortality (Cappuccio, Sleep 2010).' },
+  { cat: 'Diet', id: 'fruitveg', q: 'How many portions of fruit and vegetables do you eat a day?', factor: 'diet', opts: [['0 or 1', '0-1'], ['About 2', '2'], ['3 or 4', '3-4'], ['5 or more', '5+']], why: 'Five a day is linked to 13% lower mortality than two a day (Wang, Circulation 2021).' },
+  { cat: 'Diet', id: 'procMeat', q: 'How often do you eat bacon, ham, sausages or other processed meat?', factor: 'diet', opts: [['Rarely or never', 'rare'], ['1 to 3 times a week', 'weekly'], ['4 to 6 times a week', 'often'], ['Every day', 'daily']] },
+  { cat: 'Diet', id: 'sugary', q: 'How often do you have sugary drinks?', sub: 'Soda, sweetened juice, energy drinks.', factor: 'diet', opts: [['Less than once a month', 'rare'], ['A few times a week', 'weekly'], ['About one a day', 'daily'], ['Two or more a day', 'multi']], why: 'Two or more sugary drinks a day: 21% higher mortality (Malik, Circulation 2019).' },
+  { cat: 'Diet', id: 'nuts', q: 'How often do you eat a handful of nuts?', factor: 'diet', opts: [['Rarely', 'none'], ['1 to 4 times a week', 'some'], ['Almost every day', 'daily']], why: 'A daily handful is linked to about 20% lower mortality (Aune, BMC Med 2016).' },
+  { cat: 'Health', id: 'bp', q: 'What was your last blood pressure reading (top number)?', factor: 'bp', opts: [["I don't know", 'unknown'], ['Under 120', 'lt120'], ['120 to 129', '120s'], ['130 to 139', '130s'], ['140 to 159, not treated', '140s'], ['160 or more', 'gt160'], ['On medication and under control', 'treated']] },
+  { cat: 'Health', id: 'rhr', q: 'What is your resting heart rate?', sub: 'Count your pulse for 30 seconds while sitting, then double it.', factor: 'heartrate', opts: [["I don't know", 'unknown'], ['Under 60', 'lt60'], ['60 to 69', '60to69'], ['70 to 79', '70to79'], ['80 to 89', '80to89'], ['90 or more', 'gt90']], why: 'Each 10 extra beats a minute at rest adds about 9% to mortality (Aune, NMCD 2017).' },
+  { cat: 'Health', id: 'diabetes', q: 'Do you have diabetes?', factor: 'diabetes', opts: [['No', 'none'], ['Prediabetes', 'pre'], ['Type 2, HbA1c under 7%', 't2good'], ['Type 2, HbA1c 7–8% or unsure', 't2fair'], ['Type 2, HbA1c over 8%', 't2poor'], ['Type 1', 't1']] },
+  { cat: 'Health', id: 'cvd', q: 'Have you had a heart attack, angina or a stroke?', factor: 'conditions', opts: [['No', []], ['Heart attack or angina', ['chd']], ['Stroke', ['stroke']], ['Both', ['chd', 'stroke']]], why: 'Each roughly doubles the yearly risk of death (ERFC, JAMA 2015).' },
+  { cat: 'Health', id: 'rhythm', q: 'Have you been told you have atrial fibrillation or heart failure?', factor: 'conditions', opts: [['No', []], ['Atrial fibrillation', ['afib']], ['Heart failure', ['hf']], ['Both', ['afib', 'hf']]] },
+  { cat: 'Health', id: 'organs', q: 'Do you have COPD or chronic kidney disease?', factor: 'conditions', opts: [['No', []], ['COPD, emphysema or chronic bronchitis', ['copd']], ['Chronic kidney disease', ['ckd']], ['Both', ['copd', 'ckd']]] },
+  { cat: 'Health', id: 'cancer', q: 'Have you had cancer that is now in remission?', factor: 'conditions', opts: [['No', []], ['Yes', ['cancer']]], why: 'Active cancer changes survival far more than this clock can show. Ask your doctor.' },
+  { cat: 'Stress & mind', id: 'pss1', q: 'In the last month, how often have you felt unable to control the important things in your life?', factor: 'stress', opts: PSS, why: 'These four questions are the Perceived Stress Scale (Cohen, 1983). High perceived stress is linked to about 30% higher mortality (Nielsen, Am J Epidemiol 2008).' },
+  { cat: 'Stress & mind', id: 'pss2', q: 'In the last month, how often have you felt confident about your ability to handle your personal problems?', factor: 'stress', opts: PSSR },
+  { cat: 'Stress & mind', id: 'pss3', q: 'In the last month, how often have you felt that things were going your way?', factor: 'stress', opts: PSSR },
+  { cat: 'Stress & mind', id: 'pss4', q: 'In the last month, how often have you felt difficulties were piling up so high you could not overcome them?', factor: 'stress', opts: PSS, why: 'Even mild psychological distress raises mortality, in a dose-response pattern (Russ, BMJ 2012, 68,000 adults).' },
+  { cat: 'Stress & mind', id: 'phq1', q: 'Over the last 2 weeks, how often have you had little interest or pleasure in doing things?', factor: 'mood', opts: PHQ, why: 'This and the next question are the PHQ-2 depression screen (Kroenke, 2003).' },
+  { cat: 'Stress & mind', id: 'phq2', q: 'Over the last 2 weeks, how often have you felt down, depressed or hopeless?', factor: 'mood', opts: PHQ, why: 'Depression is linked to about 50% higher mortality, and it is treatable (Cuijpers, Am J Psychiatry 2014).' },
+  { cat: 'Stress & mind', id: 'optimism', q: '“Overall, I expect more good things to happen to me than bad.”', factor: 'optimism', opts: AGREE, why: 'Optimists have about 14% lower mortality (Rozanski, JAMA Netw Open 2019).' },
+  { cat: 'Stress & mind', id: 'purpose', q: '“I have a sense of direction and purpose in my life.”', factor: 'purpose', opts: AGREE, why: 'A strong sense of purpose is linked to 17% lower mortality (Cohen, Psychosom Med 2016).' },
+  { cat: 'Work & life', id: 'workHours', q: 'How many hours do you work in a typical week?', factor: 'work', opts: [["I don't work / retired", 'none'], ['Under 35', 'lt35'], ['35 to 40', '35to40'], ['41 to 54', '41to54'], ['55 or more', 'gt55']], why: 'Working 55+ hours a week raises the risk of dying from stroke by 35% and from heart disease by 17% (WHO/ILO, 2021).' },
+  { cat: 'Work & life', id: 'social', q: 'How connected do you feel to other people?', factor: 'social', opts: [['Close friends and family I see often', 'strong'], ['About average', 'average'], ['Often lonely or isolated', 'isolated']], why: 'Loneliness raises mortality about as much as obesity (Holt-Lunstad, 2015).' },
+  { cat: 'Work & life', id: 'partner', q: 'Are you…', factor: 'partner', opts: [['Married or living with a partner', 'partnered'], ['Never married', 'never'], ['Divorced or separated', 'divorced'], ['Widowed', 'widowed']] },
+  { cat: 'Work & life', id: 'income', q: 'Compared with others in your country, your household income is…', factor: 'income', opts: [['In the bottom fifth', 'q1'], ['Below the middle', 'q2'], ['In the middle', 'q3'], ['Above the middle', 'q4'], ['In the top fifth', 'q5'], ['Rather not say', 'unknown']], why: 'In the US the richest 1% outlive the poorest 1% by 10 to 15 years (Chetty, JAMA 2016).' },
+  { cat: 'Family', id: 'mother', q: 'How long did your mother live?', factor: 'parents', opts: [['Died of illness before 70', 'lt70'], ['Into her 70s', '70s'], ['Into her 80s, or alive in her 80s', '80s'], ['90 or older', '90plus'], ['Alive and under 70, or unknown', 'unknown']] },
+  { cat: 'Family', id: 'father', q: 'And your father?', factor: 'parents', opts: [['Died of illness before 70', 'lt70'], ['Into his 70s', '70s'], ['Into his 80s, or alive in his 80s', '80s'], ['90 or older', '90plus'], ['Alive and under 70, or unknown', 'unknown']], why: 'Each decade your parents live past 70 lowers your risk by about 17% (Pilling, JACC 2016).' },
+  { cat: 'Last one', id: 'feel', q: 'How fast do you think medicine will improve?', opts: [['Not at all: use today’s death rates', 'none'], ['Steadily, as it has for a century', 'moderate'], ['Faster than ever', 'optimistic']], why: 'Death rates have fallen about 1% a year in rich countries for a hundred years.' }
 ];
 
 // ----- state -----
-let A = {}; let idx = 0; let units = 'metric'; let lastAge = null; let result = null; let timer = null;
-try { const s = JSON.parse(localStorage.getItem('deathclock-game') || 'null'); if (s && s.A) { A = s.A; units = s.units || units; } } catch (e) {}
-const save = () => { try { localStorage.setItem('deathclock-game', JSON.stringify({ A, units })); } catch (e) {} };
+let A = {}; let idx = -1; let units = 'metric'; let lastAge = null; let result = null; let liveDeath = null;
+try { const s = JSON.parse(localStorage.getItem('deathclock-game2') || 'null'); if (s && s.A) { A = s.A; units = s.units || units; } } catch (e) {}
+const save = () => { try { localStorage.setItem('deathclock-game2', JSON.stringify({ A, units })); } catch (e) {} };
 const visible = () => Q.filter((q) => !q.when || q.when(A));
 const guessIdx = (() => { const m = { US: 'USA', GB: 'GBR', DE: 'DEU', FR: 'FRA', IN: 'IND', CA: 'CAN', AU: 'AUS', JP: 'JPN', ES: 'ESP', IT: 'ITA', BR: 'BRA', MX: 'MEX', NL: 'NLD', SE: 'SWE', GE: 'GEO', PL: 'POL', CN: 'CHN', KR: 'KOR', TR: 'TUR', UA: 'UKR', IE: 'IRL', NZ: 'NZL', CH: 'CHE', PT: 'PRT', ZA: 'ZAF', NG: 'NGA', PH: 'PHL', ID: 'IDN', AR: 'ARG', IL: 'ISR', GR: 'GRC' }; let iso = 'USA'; try { iso = m[new Intl.Locale(navigator.language).maximize().region] || 'USA'; } catch (e) {} return Math.max(0, DATA.findIndex((c) => c.iso === iso)); })();
+const scale = (ids, max) => { const v = ids.map((k) => A[k]).filter((x) => x != null); return v.length ? v.reduce((s, x) => s + x, 0) * ids.length / v.length : null; };
 
 // ----- answers -> engine profile -----
 function profile(all) {
@@ -156,7 +185,9 @@ function profile(all) {
     fruitveg: A.fruitveg || '2', procMeat: A.procMeat || 'weekly', sugary: A.sugary || 'weekly', nuts: A.nuts || 'none',
     bp: A.bp || 'unknown', rhr: A.rhr || 'unknown', diabetes: A.diabetes || 'none', social: A.social || 'average',
     partner: A.partner || 'partnered', income: A.income || 'unknown', mother: A.mother || 'unknown', father: A.father || 'unknown',
-    conditions: ['chd', 'stroke', 'hf', 'afib', 'copd', 'ckd', 'cancer'].filter((k) => A[k] === 'yes')
+    conditions: [...(A.cvd || []), ...(A.rhythm || []), ...(A.organs || []), ...(A.cancer || [])],
+    pss: scale(['pss1', 'pss2', 'pss3', 'pss4']), phq: scale(['phq1', 'phq2']),
+    optimism: A.optimism, purpose: A.purpose, workHours: A.workHours
   };
   const answered = new Set(Q.filter((q) => q.factor && A[q.id] != null).map((q) => q.factor));
   const skip = all ? null : new Set(E.FACTORS.map((f) => f.id).filter((id) => !answered.has(id)));
@@ -167,33 +198,44 @@ function estimate() {
   if (!A.dob || A.sex == null || A.country == null) return null;
   const { p, skip } = profile(false);
   if (!(p.age >= 0 && p.age < 119)) return null;
-  return E.project(p, { skip }).expectedAge;
+  return E.project(p, { skip });
 }
 
-function showLive() {
-  const v = estimate();
-  $('live').hidden = v == null;
-  if (v == null) return;
-  $('liveAge').textContent = fmt(v);
-  const d = lastAge == null ? 0 : v - lastAge;
+function updateClock() {
+  const r = estimate();
+  if (!r) { liveDeath = null; $('digits').className = 'digits off'; $('expAge').textContent = ''; $('clockNote').textContent = 'Answer 3 questions to start your clock'; return; }
+  liveDeath = Date.now() + r.remaining * YEAR_MS;
+  $('digits').className = 'digits';
+  $('expAge').textContent = `Expected age ${fmt(r.expectedAge)}`;
+  $('clockNote').textContent = `Until ${new Date(liveDeath).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const d = lastAge == null ? 0 : r.expectedAge - lastAge;
   const el = $('delta');
-  if (Math.abs(d) >= 0.05) { el.textContent = (d > 0 ? '+' : '−') + fmt(Math.abs(d)) + ' yrs'; el.className = 'delta ' + (d > 0 ? 'up' : 'down'); el.style.opacity = 1; clearTimeout(showLive.t); showLive.t = setTimeout(() => { el.style.opacity = 0; }, 1800); }
-  lastAge = v;
+  if (Math.abs(d) >= 0.05) { el.textContent = (d > 0 ? '+' : '−') + fmt(Math.abs(d)) + ' yrs'; el.className = 'chip ' + (d > 0 ? 'up' : 'down'); el.style.opacity = 1; clearTimeout(updateClock.t); updateClock.t = setTimeout(() => { el.style.opacity = 0; }, 2000); }
+  lastAge = r.expectedAge;
+  tick();
 }
 
-// ----- rendering one question -----
+// ----- screens -----
+function intro() {
+  idx = -1; result = null;
+  $('clock').hidden = true; $('back').hidden = true; $('step').textContent = '';
+  const n = visible().length;
+  $('main').innerHTML = `<div class="hero fade"><h1>How much time do you have left?</h1><p>${n} quick questions about your body, habits, stress and family. Your clock starts ticking after the third, and moves with every answer.</p><button class="btn red" id="start" type="button">Start my clock</button><p style="margin-top:22px;font-size:13px">Built on WHO 2023 life tables for 185 countries and 20 risk factors from large published studies. Answers stay on your device.</p></div>`;
+  $('start').onclick = () => { idx = 0; render(); };
+}
+
 function render() {
   const V = visible();
   if (idx >= V.length) return finish();
   idx = Math.max(0, idx);
   const q = V[idx];
-  $('step').textContent = `${idx + 1} / ${V.length}`;
+  $('clock').hidden = false; $('back').hidden = false;
+  $('step').textContent = `${idx + 1} of ${V.length}`;
   $('prog').style.width = (idx / V.length * 100) + '%';
-  $('back').style.visibility = idx ? 'visible' : 'hidden';
-  $('foot').hidden = false;
   let body = '';
   if (q.opts) {
-    body = `<div class="opts">${q.opts.map(([l, v], i) => `<button class="opt" type="button" data-i="${i}" aria-pressed="${A[q.id] === v}"><kbd>${i + 1}</kbd><span>${esc(l)}</span></button>`).join('')}</div>`;
+    const cur = JSON.stringify(A[q.id]);
+    body = `<div class="opts">${q.opts.map(([l, v], i) => `<button class="opt" type="button" data-i="${i}" aria-pressed="${A[q.id] != null && JSON.stringify(v) === cur}"><span class="dot"></span><span>${esc(l)}</span><kbd>${i + 1}</kbd></button>`).join('')}</div>`;
   } else if (q.type === 'date') {
     body = `<div class="fields"><label>Date of birth<input type="date" id="in" value="${esc(A.dob || '')}" max="${new Date().toISOString().slice(0, 10)}" min="1907-01-01"></label></div><div class="row"><button class="btn" id="go" type="button">Continue</button></div><p class="err" id="err" hidden></p>`;
   } else if (q.type === 'country') {
@@ -207,11 +249,11 @@ function render() {
         : `<div class="fields"><label>Feet<input type="number" id="ft" inputmode="numeric" value="${Math.floor(ti / 12)}"></label><label>Inches<input type="number" id="inch" inputmode="numeric" value="${Math.round(ti % 12)}"></label><label>Pounds<input type="number" id="lb" inputmode="decimal" value="${Math.round(b.kg * 2.20462)}"></label></div>`) +
       `<p class="sub" id="bmi"></p><div class="row"><button class="btn" id="go" type="button">Continue</button></div><p class="err" id="err" hidden></p>`;
   }
-  $('main').innerHTML = `<div class="fade"><p class="k">Question ${idx + 1}</p><h1>${esc(q.q)}</h1>${q.sub ? `<p class="sub">${esc(q.sub)}</p>` : '<div style="height:18px"></div>'}${body}${q.why ? `<p class="why">${esc(q.why)}</p>` : ''}</div>`;
+  $('main').innerHTML = `<div class="fade"><div class="cat"><b>${esc(q.cat)}</b></div><h1>${esc(q.q)}</h1>${q.sub ? `<p class="sub">${esc(q.sub)}</p>` : ''}${body}${q.why ? `<p class="why">${esc(q.why)}</p>` : ''}</div>`;
   wire(q);
 }
 
-function next() { save(); showLive(); idx++; render(); }
+function next() { save(); updateClock(); idx++; render(); }
 
 function wire(q) {
   if (q.opts) {
@@ -219,14 +261,14 @@ function wire(q) {
       document.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', 'false'));
       b.setAttribute('aria-pressed', 'true');
       A[q.id] = q.opts[+b.dataset.i][1];
-      setTimeout(next, 160);
+      setTimeout(next, 170);
     }));
     return;
   }
   const err = (m) => { $('err').textContent = m; $('err').hidden = false; };
   if (q.type === 'date') {
     $('go').onclick = () => {
-      const v = $('in').value; const d = new Date(v + 'T00:00:00'); const age = (new Date() - d) / YEAR_MS;
+      const v = $('in').value; const age = (new Date() - new Date(v + 'T00:00:00')) / YEAR_MS;
       if (!v || !(age >= 0)) return err('Enter a date in the past.');
       if (age > 118) return err('That would make you the oldest person alive. Check the year.');
       A.dob = v; next();
@@ -237,19 +279,19 @@ function wire(q) {
     const read = () => units === 'metric' ? { cm: +$('cm').value, kg: +$('kg').value } : { cm: ((+$('ft').value) * 12 + (+$('inch').value)) * 2.54, kg: (+$('lb').value) / 2.20462 };
     const upd = () => { const b = read(); const bmi = b.kg / (b.cm / 100) ** 2; $('bmi').textContent = bmi > 10 && bmi < 90 ? `BMI ${fmt(bmi)}` : ''; };
     document.querySelectorAll('.fields input').forEach((i) => i.addEventListener('input', upd)); upd();
-    document.querySelectorAll('[data-u]').forEach((b) => b.onclick = () => { const cur = read(); if (cur.cm > 0 && cur.kg > 0) A.body = cur; units = b.dataset.u; render(); });
+    document.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => { const cur = read(); if (cur.cm > 0 && cur.kg > 0) A.body = cur; units = b.dataset.u; render(); }; });
     $('go').onclick = () => { const b = read(); if (!(b.cm >= 100 && b.cm <= 250 && b.kg >= 25 && b.kg <= 350)) return err('Check your height and weight.'); A.body = b; next(); };
   }
   const first = document.querySelector('#main input, #main select'); if (first && matchMedia('(pointer:fine)').matches) first.focus();
 }
 
 document.addEventListener('keydown', (e) => {
-  if (result) return;
+  if (result || idx < 0) return;
   const opts = [...document.querySelectorAll('.opt')];
   if (opts.length && /^[1-9]$/.test(e.key) && opts[+e.key - 1]) { opts[+e.key - 1].click(); e.preventDefault(); }
   else if (e.key === 'Enter' && $('go') && e.target.tagName !== 'BUTTON') { $('go').click(); e.preventDefault(); }
 });
-$('back').onclick = () => { if (idx > 0) { idx--; render(); } };
+$('back').onclick = () => { if (idx > 0) { idx--; render(); } else intro(); };
 
 // ----- results -----
 function finish() {
@@ -257,34 +299,34 @@ function finish() {
   const r = E.project(p), avg = E.project(p, { average: true });
   const deathAt = new Date(p.now.getTime() + r.remaining * YEAR_MS);
   result = { p, r, avg, deathAt };
-  $('step').textContent = 'Result'; $('prog').style.width = '100%'; $('foot').hidden = true;
+  $('clock').hidden = true; $('back').hidden = true; $('step').textContent = 'Your result';
   const diff = r.remaining - avg.remaining;
   const who = { m: 'man', f: 'woman', x: 'person' }[p.sex];
-  const contrib = E.contributions(p, r).filter((c) => Math.abs(c.years) >= 0.1).sort((a, b) => Math.abs(b.years) - Math.abs(a.years)).slice(0, 6);
-  const lev = levers(p, r).slice(0, 4);
+  const contrib = E.contributions(p, r).filter((c) => Math.abs(c.years) >= 0.1).sort((a, b) => Math.abs(b.years) - Math.abs(a.years)).slice(0, 7);
+  const lev = levers(p, r).slice(0, 5);
   const odds = r.mortality1y;
+  const mind = p.phq != null && p.phq >= 3;
   $('main').innerHTML = `<div class="fade">
-    <p class="k">You are expected to die on</p>
-    <p class="date">${deathAt.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-    <p class="count" id="count">&nbsp;</p>
-    <div class="nums">
-      <div><b>${fmt(r.expectedAge)}</b><span>expected age at death</span></div>
-      <div><b>${Math.round(p.age + r.p10)}–${Math.round(p.age + r.p90)}</b><span>80% chance you die in this range</span></div>
-      <div><b class="${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '+' : '−'}${fmt(Math.abs(diff))}</b><span>years vs the average ${who} your age here</span></div>
+    <div class="tiles" id="tiles"></div>
+    <p class="when">Your clock runs out on<b>${deathAt.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b></p>
+    <div class="cards">
+      <div class="card"><div class="n">${fmt(r.expectedAge)}</div><p>expected age at death</p></div>
+      <div class="card"><div class="n ${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '+' : '−'}${fmt(Math.abs(diff))}</div><p>years vs the average ${who} your age in ${esc(p.country.name)}</p></div>
+      <div class="card"><div class="n">${Math.round(p.age + r.p10)}–${Math.round(p.age + r.p90)}</div><p>80% chance you die in this age range</p></div>
+      <div class="card"><div class="n">${odds < 0.001 ? '1 in ' + Math.round(1 / odds).toLocaleString() : fmt(odds * 100, 2) + '%'}</div><p>chance of dying in the next 12 months</p></div>
     </div>
-    <h3>Chance you're still alive</h3>
-    <div class="fig" id="fig"></div>
-    <p class="sub">Half of people like you live past ${fmt(p.age + r.median)}. Your chance of dying in the next 12 months is ${odds < 0.001 ? '1 in ' + Math.round(1 / odds).toLocaleString() : fmt(odds * 100, 2) + '%'}.</p>
-    ${contrib.length ? `<h3>What moved your number</h3><div class="list">${contrib.map((c) => `<div class="li"><span>${esc(c.label)}</span><span class="${c.years > 0 ? 'up' : 'down'}">${c.years > 0 ? '+' : '−'}${fmt(Math.abs(c.years))} yrs</span></div>`).join('')}</div>` : ''}
-    ${lev.length ? `<h3>Change one thing</h3><div class="list">${lev.map((l) => `<div class="li"><span>${esc(l.label)}</span><span class="up">+${fmt(l.g)} yrs</span></div>`).join('')}</div>` : ''}
-    <div class="row" style="margin-bottom:28px"><button class="btn" id="again" type="button">Play again</button><button class="btn ghost" id="edit" type="button">Change my answers</button></div>
-    <details><summary>How this is calculated</summary>
-      <p>The starting point is the WHO's 2023 life table for your country and sex (Global Health Estimates, 185 countries), rebuilt year by year of age. It matches WHO's published life expectancies within about 0.1 year.</p>
-      <p>Each answer changes your yearly risk of death by a hazard ratio from a large study: smoking (Jha 2013), BMI (Global BMI Mortality Collaboration 2016), activity (Arem 2015), sitting (Ekelund 2016), alcohol (Wood 2018), diet (Wang 2021, Zhong 2020, Malik 2019, Aune 2016), sleep (Cappuccio 2010), heart rate (Aune 2017), blood pressure (Lewington 2002), diabetes (ERFC 2011), heart and lung disease (ERFC 2015), loneliness (Holt-Lunstad 2015), marriage (Wang 2020), income (Chetty 2016) and parents' lifespans (Pilling 2016). Ratios are measured against your country's average, shrink with age and overlap, and diseases you don't have now can still appear later.</p>
-      <p>The date is the average of every lifespan you could have. It's an estimate for curiosity and motivation, not a prediction or medical advice.</p>
-    </details></div>`;
+    <div class="card"><h3>Chance you're still alive</h3><div class="fig" id="fig"></div><p>Half of people like you live past ${fmt(p.age + r.median)}. Dashed line: the average ${who} your age.</p></div>
+    ${contrib.length ? `<div class="card"><h3>What moved your clock</h3>${contrib.map((c) => `<div class="li"><span>${esc(c.label)}</span><span class="${c.years > 0 ? 'up' : 'down'}">${c.years > 0 ? '+' : '−'}${fmt(Math.abs(c.years))} yrs</span></div>`).join('')}</div>` : ''}
+    ${lev.length ? `<div class="card"><h3>Wind it back</h3><p style="margin-bottom:6px">Years you could gain by changing one thing and keeping it up.</p>${lev.map((l) => `<div class="li"><span>${esc(l.label)}</span><span class="up">+${fmt(l.g)} yrs</span></div>`).join('')}</div>` : ''}
+    ${mind ? `<div class="card note"><h3>About your mood answers</h3><p>You said you've felt down or lost interest on many days lately. That is common, and very treatable: a doctor, therapist or someone you trust is a good place to start. If you ever think about ending your life, in the US call or text 988; elsewhere, find a free local line at findahelpline.com.</p></div>` : ''}
+    <div class="row" style="margin:16px 0 22px"><button class="btn red" id="again" type="button">Start over</button><button class="btn ghost" id="edit" type="button">Change my answers</button></div>
+    <div class="card"><details><summary>How your clock is calculated</summary>
+      <p>The starting point is the WHO's 2023 life table for your country and sex (Global Health Estimates, 185 countries), rebuilt year by year of age; it matches WHO's published life expectancies within about 0.1 year.</p>
+      <p>Each answer changes your yearly risk of death by a hazard ratio from a large study or meta-analysis: smoking (Jha 2013), BMI (Global BMI Mortality Collaboration 2016), activity (Arem 2015), sitting (Ekelund 2016), alcohol (Wood 2018), diet (Wang 2021, Zhong 2020, Malik 2019, Aune 2016), sleep (Cappuccio 2010), heart rate (Aune 2017), blood pressure (Lewington 2002), diabetes (ERFC 2011), heart, lung and kidney disease (ERFC 2015), perceived stress (Cohen's PSS-4; Nielsen 2008, Russ 2012), low mood (PHQ-2; Cuijpers 2014), optimism (Rozanski 2019), purpose (Cohen 2016), long working hours (WHO/ILO 2021), loneliness (Holt-Lunstad 2015), marriage (Wang 2020), income (Chetty 2016) and parents' lifespans (Pilling 2016).</p>
+      <p>Ratios are measured against your country's average, shrink with age, and are combined so overlapping factors aren't double-counted. Diseases you don't have now can still appear later. The date is the average of every lifespan you could have: an estimate for curiosity and motivation, not a prediction or medical advice.</p>
+    </details></div></div>`;
   drawCurve(); tick();
-  $('again').onclick = () => { A = {}; idx = 0; lastAge = null; result = null; save(); $('live').hidden = true; render(); };
+  $('again').onclick = () => { A = {}; lastAge = null; save(); updateClock(); intro(); };
   $('edit').onclick = () => { result = null; idx = 0; render(); };
   window.scrollTo(0, 0);
 }
@@ -300,6 +342,9 @@ function levers(p, r) {
   if (p.sitting === 'gt8' || p.sitting === '6to8') t('Sit less than 6 hours a day', { sitting: '4to6' });
   if (p.sleep !== '7to8') t('Sleep 7 to 8 hours', { sleep: '7to8' });
   if (p.fruitveg !== '5+' || p.procMeat !== 'rare' || p.sugary !== 'rare' || p.nuts !== 'daily') t('Eat 5 fruit and veg a day, nuts daily, little processed meat or soda', { fruitveg: '5+', procMeat: 'rare', sugary: 'rare', nuts: 'daily' });
+  if (p.pss != null && p.pss >= 7) t('Bring your stress down to a low level', { pss: 3 });
+  if (p.phq != null && p.phq >= 3) t('Get help for low mood', { phq: 1 });
+  if (p.workHours === 'gt55') t('Work under 55 hours a week', { workHours: '41to54' });
   if (p.bp === '140s' || p.bp === 'gt160') t('Get your blood pressure treated', { bp: 'treated' });
   if (p.diabetes === 't2fair' || p.diabetes === 't2poor') t('Bring HbA1c under 7%', { diabetes: 't2good' });
   if (p.social === 'isolated') t('See friends or family regularly', { social: 'average' });
@@ -309,38 +354,45 @@ function levers(p, r) {
 function drawCurve() {
   const box = $('fig'); if (!box || !result) return;
   const { p, r, avg } = result;
-  const W = box.clientWidth, H = box.clientHeight, m = { l: 36, r: 8, t: 8, b: 24 };
+  const W = box.clientWidth, H = box.clientHeight, m = { l: 36, r: 8, t: 8, b: 22 };
   const a0 = p.age, a1 = Math.min(118, Math.max(a0 + 10, Math.ceil((a0 + r.p99) / 10) * 10));
   const X = (a) => m.l + (a - a0) / (a1 - a0) * (W - m.l - m.r), Y = (v) => m.t + (1 - v) * (H - m.t - m.b);
   const path = (res) => { let d = ''; for (let i = 0; i < res.S.length; i += 3) { const a = a0 + i * res.h; if (a > a1) break; d += (d ? 'L' : 'M') + X(a).toFixed(1) + ',' + Y(res.S[i]).toFixed(1); } return d; };
   let g = '';
-  for (const v of [0, 0.5, 1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text>`;
+  for (const v of [0, 0.5, 1]) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text>`;
   const step = a1 - a0 > 50 ? 20 : 10;
-  for (let a = Math.ceil(a0 / step) * step; a <= a1; a += step) g += `<text x="${X(a)}" y="${H - 6}" text-anchor="middle">${a}</text>`;
+  for (let a = Math.ceil(a0 / step) * step; a <= a1; a += step) g += `<text x="${X(a)}" y="${H - 5}" text-anchor="middle">${a}</text>`;
   const ex = X(r.expectedAge), ey = Y(r.surviveTo(r.expectedAge));
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Survival curve">${g}
     <path d="${path(avg)}" fill="none" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 4"/>
-    <path d="${path(r)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
-    <circle cx="${ex}" cy="${ey}" r="4" fill="var(--red)"/>
-    <text x="${ex - 10}" y="${ey + 20}" text-anchor="end" style="fill:var(--ink)">you, ${fmt(r.expectedAge)}</text>
-    <text x="${W - m.r}" y="${m.t + 12}" text-anchor="end">dashed: average</text></svg>`;
+    <path d="${path(r)}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+    <circle cx="${ex}" cy="${ey}" r="4.5" fill="var(--red)"/>
+    <text x="${ex - 10}" y="${ey + 20}" text-anchor="end" style="fill:var(--ink)">you, ${fmt(r.expectedAge)}</text></svg>`;
 }
 const figRO = new ResizeObserver(() => drawCurve()); figRO.observe(document.body);
 
-const pad = (n, l = 2) => String(n).padStart(l, '0');
-function tick() {
-  const el = $('count'); if (!result || !el) return;
-  let ms = Math.max(0, result.deathAt - Date.now());
+function split(ms) {
+  ms = Math.max(0, ms);
   const y = Math.floor(ms / YEAR_MS); ms -= y * YEAR_MS;
   const d = Math.floor(ms / 864e5); ms -= d * 864e5;
   const h = Math.floor(ms / 36e5); ms -= h * 36e5;
   const mi = Math.floor(ms / 6e4); ms -= mi * 6e4;
-  el.innerHTML = `${y} years, ${d} days, ${pad(h)}:${pad(mi)}:<span>${pad(Math.floor(ms / 1000))}</span> left`;
+  return [y, d, h, mi, Math.floor(ms / 1000)];
+}
+function tick() {
+  if (result && $('tiles')) {
+    const [y, d, h, mi, s] = split(result.deathAt - Date.now());
+    $('tiles').innerHTML = [[y, 'years'], [pad(d, 3), 'days'], [pad(h), 'hours'], [pad(mi), 'min'], [pad(s), 'sec']].map(([v, l], i) => `<div class="tile${i === 4 ? ' s' : ''}"><b>${v}</b><span>${l}</span></div>`).join('');
+  } else if (liveDeath) {
+    const [y, d, h, mi, s] = split(liveDeath - Date.now());
+    $('digits').innerHTML = `${y}<small>y</small>${pad(d, 3)}<small>d</small>${pad(h)}:${pad(mi)}:<span class="s">${pad(s)}</span>`;
+  }
 }
 const clock = setInterval(tick, 1000);
 
 // resume where the player left off
-const V0 = visible(); idx = V0.findIndex((q) => A[q.id] == null); if (idx < 0) idx = V0.length;
-showLive(); render();
+const V0 = visible(); const firstOpen = V0.findIndex((q) => A[q.id] == null);
+updateClock();
+if (Object.keys(A).length === 0) intro(); else { idx = firstOpen < 0 ? V0.length : firstOpen; render(); }
 }
 </script>
