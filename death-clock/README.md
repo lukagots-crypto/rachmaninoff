@@ -1,6 +1,6 @@
 # Death Clock
 
-A questionnaire game (36–39 questions, one at a time, including validated stress and mood screens: PSS-4 and PHQ-2) that counts down to your statistically expected date of death. A live estimate in the corner moves with every answer.
+A questionnaire game (about 35 questions, one at a time, adapting to earlier answers, including validated stress and mood screens: PSS-4 and PHQ-2) that counts down to your statistically expected date of death. A live estimate in the corner moves with every answer.
 Open `index.html` in a browser (no build step, no server; everything runs locally).
 
 ## How the estimate is made

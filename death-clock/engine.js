@@ -131,8 +131,16 @@
       pop(age, c, w) { const pc = c.smk, pf = Math.min(0.3, 0.6 * pc); return mix([[1 - pc - pf, 1], [pf, 1.3], [pc, 2.6]], w); }
     },
     {
-      id: 'bmi', label: 'Body weight (BMI)', kind: 'life',
-      hr(p) { return lerpTable(BMI_CURVE, p.bmi); },
+      id: 'bmi', label: 'Body composition', kind: 'life',
+      hr(p) {
+        // With a waist measurement, waist-to-height ratio replaces BMI (BMI can't tell muscle from fat):
+        // Pischon 2008 NEJM (waist predicts death within every BMI band); Ashwell 2012 Obes Rev; Carmienke 2013 EJCN
+        if (p.whtr != null) {
+          const w = lerpTable([[0.4, 1.0], [0.5, 1.0], [0.55, 1.1], [0.6, 1.25], [0.7, 1.6], [0.8, 2.2]], p.whtr);
+          return w * (p.bmi >= 35 ? Math.pow(lerpTable(BMI_CURVE, p.bmi), 0.3) : 1);
+        }
+        return lerpTable(BMI_CURVE, p.bmi);
+      },
       pop(age, c, w) { const ob = c.obe, ow = 0.32, uw = 0.03; return mix([[uw, 1.51], [1 - ob - ow - uw, 1.03], [ow, 1.12], [ob, 1.72]], w); }
     },
     {
@@ -189,7 +197,8 @@
       id: 'partner', label: 'Relationship status', kind: 'life',
       hr(p) { // Wang 2020 meta-analysis; stronger effect in men
         const m = p.sex === 'm' ? 1.0 : 0.7;
-        const hr = { partnered: 1.0, never: 1.28, divorced: 1.22, widowed: 1.14 }[p.partner] || 1;
+        const hr = { partnered: 1.0, never: 1.28, divorced: 1.22, widowed: 1.14 }[p.partner];
+        if (hr == null) return null; // not asked (e.g. under 30) -> population average
         return 1 + (hr - 1) * m;
       },
       pop(age, c, w) { return mix([[0.58, 1.0], [0.2, 1.2], [0.14, 1.16], [0.08, 1.1]], w); }
@@ -202,8 +211,12 @@
     {
       id: 'parents', label: 'Parental longevity', kind: 'life',
       hr(p) { // Pilling 2016 JACC: ~17% lower mortality per decade of parental survival past 70
-        const v = { lt70: 1.12, '70s': 1.03, '80s': 0.95, '90plus': 0.86, unknown: 1.0 };
-        return (v[p.mother] || 1) * (v[p.father] || 1);
+        // 'alive' = alive and healthy (younger players), 'ill' = heart disease, stroke or cancer before 65 (family history of
+        // premature CVD: ~1.5x CVD risk, modest all-cause effect), '70plus' = died aged 70+ (younger players' wording)
+        const v = { lt70: 1.12, '70s': 1.03, '80s': 0.95, '90plus': 0.86, alive: 0.98, ill: 1.1, '70plus': 1.0, unknown: 1.0 };
+        // grandparents reaching 90+ (weaker heritability than parents; about half the parental effect)
+        const g = { none: 1.02, one: 0.96, two: 0.92 }[p.grand] || 1;
+        return (v[p.mother] || 1) * (v[p.father] || 1) * g;
       },
       pop(age, c, w) { return 1; }
     },

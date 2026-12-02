@@ -252,8 +252,16 @@ if (typeof module !== "undefined") module.exports = WHO_DATA;
       pop(age, c, w) { const pc = c.smk, pf = Math.min(0.3, 0.6 * pc); return mix([[1 - pc - pf, 1], [pf, 1.3], [pc, 2.6]], w); }
     },
     {
-      id: 'bmi', label: 'Body weight (BMI)', kind: 'life',
-      hr(p) { return lerpTable(BMI_CURVE, p.bmi); },
+      id: 'bmi', label: 'Body composition', kind: 'life',
+      hr(p) {
+        // With a waist measurement, waist-to-height ratio replaces BMI (BMI can't tell muscle from fat):
+        // Pischon 2008 NEJM (waist predicts death within every BMI band); Ashwell 2012 Obes Rev; Carmienke 2013 EJCN
+        if (p.whtr != null) {
+          const w = lerpTable([[0.4, 1.0], [0.5, 1.0], [0.55, 1.1], [0.6, 1.25], [0.7, 1.6], [0.8, 2.2]], p.whtr);
+          return w * (p.bmi >= 35 ? Math.pow(lerpTable(BMI_CURVE, p.bmi), 0.3) : 1);
+        }
+        return lerpTable(BMI_CURVE, p.bmi);
+      },
       pop(age, c, w) { const ob = c.obe, ow = 0.32, uw = 0.03; return mix([[uw, 1.51], [1 - ob - ow - uw, 1.03], [ow, 1.12], [ob, 1.72]], w); }
     },
     {
@@ -310,7 +318,8 @@ if (typeof module !== "undefined") module.exports = WHO_DATA;
       id: 'partner', label: 'Relationship status', kind: 'life',
       hr(p) { // Wang 2020 meta-analysis; stronger effect in men
         const m = p.sex === 'm' ? 1.0 : 0.7;
-        const hr = { partnered: 1.0, never: 1.28, divorced: 1.22, widowed: 1.14 }[p.partner] || 1;
+        const hr = { partnered: 1.0, never: 1.28, divorced: 1.22, widowed: 1.14 }[p.partner];
+        if (hr == null) return null; // not asked (e.g. under 30) -> population average
         return 1 + (hr - 1) * m;
       },
       pop(age, c, w) { return mix([[0.58, 1.0], [0.2, 1.2], [0.14, 1.16], [0.08, 1.1]], w); }
@@ -323,8 +332,12 @@ if (typeof module !== "undefined") module.exports = WHO_DATA;
     {
       id: 'parents', label: 'Parental longevity', kind: 'life',
       hr(p) { // Pilling 2016 JACC: ~17% lower mortality per decade of parental survival past 70
-        const v = { lt70: 1.12, '70s': 1.03, '80s': 0.95, '90plus': 0.86, unknown: 1.0 };
-        return (v[p.mother] || 1) * (v[p.father] || 1);
+        // 'alive' = alive and healthy (younger players), 'ill' = heart disease, stroke or cancer before 65 (family history of
+        // premature CVD: ~1.5x CVD risk, modest all-cause effect), '70plus' = died aged 70+ (younger players' wording)
+        const v = { lt70: 1.12, '70s': 1.03, '80s': 0.95, '90plus': 0.86, alive: 0.98, ill: 1.1, '70plus': 1.0, unknown: 1.0 };
+        // grandparents reaching 90+ (weaker heritability than parents; about half the parental effect)
+        const g = { none: 1.02, one: 0.96, two: 0.92 }[p.grand] || 1;
+        return (v[p.mother] || 1) * (v[p.father] || 1) * g;
       },
       pop(age, c, w) { return 1; }
     },
@@ -523,6 +536,13 @@ const pad = (n, l = 2) => String(n).padStart(l, '0');
 const PSS = [['Never', 0], ['Almost never', 1], ['Sometimes', 2], ['Fairly often', 3], ['Very often', 4]];
 const PSSR = PSS.map(([l], i) => [l, 4 - i]); // reverse-scored items
 const PHQ = [['Not at all', 0], ['Several days', 1], ['More than half the days', 2], ['Nearly every day', 3]];
+const ageOf = (a) => a.dob ? (Date.now() - new Date(a.dob + 'T00:00:00')) / YEAR_MS : 30;
+const bmiOf = (a) => a.body ? a.body.kg / (a.body.cm / 100) ** 2 : 0;
+const cmTxt = (cm) => units === 'metric' ? Math.round(cm) + ' cm' : Math.round(cm / 2.54) + ' in';
+const young = (a) => ageOf(a) < 40;
+const parentQ = (who, she, her) => (a) => young(a)
+  ? { q: `Is your ${who} alive?`, opts: [[`Yes, and healthy`, 'alive'], [`Yes, but ${she} had heart disease, a stroke or cancer before 65`, 'ill'], [`${she[0].toUpperCase() + she.slice(1)} died of an illness before 70`, 'lt70'], [`${she[0].toUpperCase() + she.slice(1)} died at 70 or older`, '70plus'], ["I don't know", 'unknown']] }
+  : { q: `How long did your ${who} live?`, opts: [['Died of illness before 70', 'lt70'], [`Into ${her} 70s`, '70s'], [`Into ${her} 80s, or alive in ${her} 80s`, '80s'], ['90 or older', '90plus'], ["I don't know", 'unknown']] };
 const AGREE = [['Strongly disagree', 'sd'], ['Disagree', 'd'], ['Neither', 'n'], ['Agree', 'a'], ['Strongly agree', 'sa']];
 
 // ----- the questions -----
@@ -531,9 +551,13 @@ const Q = [
   { cat: 'About you', id: 'dob', q: 'When were you born?', type: 'date', why: 'Every birthday you survive raises the age you can expect to reach.' },
   { cat: 'About you', id: 'country', q: 'Where do you live?', type: 'country', why: 'Life expectancy at birth ranges from about 55 to 86 years between countries (WHO 2023).' },
   { cat: 'About you', id: 'body', q: 'How tall are you, and what do you weigh?', type: 'body', factor: 'bmi', why: 'Lowest risk sits at a BMI of 20 to 25. A BMI over 40 costs 6 to 14 years (Kitahara, PLoS Med 2014).' },
+  { cat: 'About you', id: 'waist', factor: 'bmi', when: (a) => bmiOf(a) >= 25,
+    dyn: (a) => { const h = a.body.cm / 2; return { q: `Your BMI is ${fmt(bmiOf(a))}, which counts as overweight, but BMI can't tell muscle from fat. How big is your waist?`, sub: `Measure around your belly button, relaxed. Half your height is ${cmTxt(h)}.`, opts: [[`Under ${cmTxt(h)}`, 0.46], [`${cmTxt(h)} to ${cmTxt(h * 1.2)}`, 0.55], [`More than ${cmTxt(h * 1.2)}`, 0.66], ["I don't know", 'unknown']] }; },
+    why: 'Keeping your waist under half your height is a better guide than BMI, especially for muscular people (Ashwell, Obes Rev 2012; Pischon, NEJM 2008).' },
   { cat: 'Habits', id: 'smoking', q: 'Have you ever smoked?', factor: 'smoking', opts: [['Never', 'never'], ['I used to', 'former'], ['Yes, I smoke', 'current'], ['I only vape', 'vape']], why: 'Smokers lose about ten years of life (Jha, NEJM 2013).' },
-  { cat: 'Habits', id: 'cigs', q: 'How many cigarettes a day (or did you)?', when: (a) => a.smoking === 'current' || a.smoking === 'former', factor: 'smoking', opts: [['Fewer than 10', 'light'], ['10 to 19', 'moderate'], ['20 or more', 'heavy']] },
-  { cat: 'Habits', id: 'quit', q: 'How long ago did you quit?', when: (a) => a.smoking === 'former', factor: 'smoking', opts: [['Less than a year', 0], ['1 to 4 years', 2.5], ['5 to 9 years', 7], ['10 to 19 years', 15], ['20 years or more', 25]], why: 'Quitting before 40 wins back about 90% of the lost decade (Jha, NEJM 2013).' },
+  { cat: 'Habits', id: 'cigs', q: 'How many cigarettes a day?', dyn: (a) => ({ q: a.smoking === 'former' ? 'How many cigarettes a day did you smoke?' : 'How many cigarettes a day do you smoke?' }), when: (a) => a.smoking === 'current' || a.smoking === 'former', factor: 'smoking', opts: [['Fewer than 10', 'light'], ['10 to 19', 'moderate'], ['20 or more', 'heavy']] },
+  { cat: 'Habits', id: 'quit', q: 'How long ago did you quit?', when: (a) => a.smoking === 'former', factor: 'smoking', opts: [['Less than a year', 0], ['1 to 4 years', 2.5], ['5 to 9 years', 7], ['10 to 19 years', 15], ['20 years or more', 25]],
+    dyn: (a) => ({ opts: [['Less than a year', 0, 0], ['1 to 4 years', 2.5, 1], ['5 to 9 years', 7, 5], ['10 to 19 years', 15, 10], ['20 years or more', 25, 20]].filter((o) => o[2] <= Math.max(1, ageOf(a) - 12)).map((o) => [o[0], Math.min(o[1], Math.max(0, ageOf(a) - 14))]) }), why: 'Quitting before 40 wins back about 90% of the lost decade (Jha, NEJM 2013).' },
   { cat: 'Habits', id: 'alcohol', q: 'Do you drink alcohol?', factor: 'alcohol', opts: [['Never have', 'never'], ['I stopped', 'former'], ['Yes', 'current']] },
   { cat: 'Habits', id: 'drinks', q: 'How many drinks in a typical week?', sub: 'One drink is a small beer, a glass of wine or a shot.', when: (a) => a.alcohol === 'current', factor: 'alcohol', opts: [['1 to 3', 2], ['4 to 7', 5.5], ['8 to 14', 11], ['15 to 21', 18], ['22 to 35', 28], ['More than 35', 45]], why: 'Above about 7 drinks a week, risk climbs steadily (Wood, Lancet 2018).' },
   { cat: 'Movement & sleep', id: 'modDays', q: 'On how many days a week do you move briskly for 30 minutes?', sub: 'Walking fast, cycling, gardening, active work.', factor: 'activity', opts: [['None', 0], ['1 or 2', 45], ['3 or 4', 105], ['5 or 6', 165], ['Every day', 210]] },
@@ -546,11 +570,13 @@ const Q = [
   { cat: 'Diet', id: 'nuts', q: 'How often do you eat a handful of nuts?', factor: 'diet', opts: [['Rarely', 'none'], ['1 to 4 times a week', 'some'], ['Almost every day', 'daily']], why: 'A daily handful is linked to about 20% lower mortality (Aune, BMC Med 2016).' },
   { cat: 'Health', id: 'bp', q: 'What was your last blood pressure reading (top number)?', factor: 'bp', opts: [["I don't know", 'unknown'], ['Under 120', 'lt120'], ['120 to 129', '120s'], ['130 to 139', '130s'], ['140 to 159, not treated', '140s'], ['160 or more', 'gt160'], ['On medication and under control', 'treated']] },
   { cat: 'Health', id: 'rhr', q: 'What is your resting heart rate?', sub: 'Count your pulse for 30 seconds while sitting, then double it.', factor: 'heartrate', opts: [["I don't know", 'unknown'], ['Under 60', 'lt60'], ['60 to 69', '60to69'], ['70 to 79', '70to79'], ['80 to 89', '80to89'], ['90 or more', 'gt90']], why: 'Each 10 extra beats a minute at rest adds about 9% to mortality (Aune, NMCD 2017).' },
-  { cat: 'Health', id: 'diabetes', q: 'Do you have diabetes?', factor: 'diabetes', opts: [['No', 'none'], ['Prediabetes', 'pre'], ['Type 2, HbA1c under 7%', 't2good'], ['Type 2, HbA1c 7–8% or unsure', 't2fair'], ['Type 2, HbA1c over 8%', 't2poor'], ['Type 1', 't1']] },
-  { cat: 'Health', id: 'cvd', q: 'Have you had a heart attack, angina or a stroke?', factor: 'conditions', opts: [['No', []], ['Heart attack or angina', ['chd']], ['Stroke', ['stroke']], ['Both', ['chd', 'stroke']]], why: 'Each roughly doubles the yearly risk of death (ERFC, JAMA 2015).' },
-  { cat: 'Health', id: 'rhythm', q: 'Have you been told you have atrial fibrillation or heart failure?', factor: 'conditions', opts: [['No', []], ['Atrial fibrillation', ['afib']], ['Heart failure', ['hf']], ['Both', ['afib', 'hf']]] },
-  { cat: 'Health', id: 'organs', q: 'Do you have COPD or chronic kidney disease?', factor: 'conditions', opts: [['No', []], ['COPD, emphysema or chronic bronchitis', ['copd']], ['Chronic kidney disease', ['ckd']], ['Both', ['copd', 'ckd']]] },
-  { cat: 'Health', id: 'cancer', q: 'Have you had cancer that is now in remission?', factor: 'conditions', opts: [['No', []], ['Yes', ['cancer']]], why: 'Active cancer changes survival far more than this clock can show. Ask your doctor.' },
+  { cat: 'Health', id: 'diabetes', q: 'Do you have diabetes?', factor: 'diabetes', opts: [['No', 'none'], ['Prediabetes', 'pre'], ['Type 2', 't2'], ['Type 1', 't1']] },
+  { cat: 'Health', id: 'hba1c', q: 'What was your last HbA1c result?', when: (a) => a.diabetes === 't2', factor: 'diabetes', opts: [['Under 7% (53 mmol/mol)', 't2good'], ['7 to 8%', 't2fair'], ['Over 8% (64 mmol/mol)', 't2poor'], ["I don't know", 't2fair']], why: 'Well-controlled type 2 diabetes carries far less risk than poorly controlled (Tancredi, NEJM 2015).' },
+  { cat: 'Health', id: 'anydx', q: 'Has a doctor ever told you that you have heart disease, a stroke, COPD, kidney disease or cancer?', factor: 'conditions', opts: [['No', 'no'], ['Yes', 'yes']] },
+  { cat: 'Health', id: 'cvd', when: (a) => a.anydx === 'yes', q: 'Have you had a heart attack, angina or a stroke?', factor: 'conditions', opts: [['No', []], ['Heart attack or angina', ['chd']], ['Stroke', ['stroke']], ['Both', ['chd', 'stroke']]], why: 'Each roughly doubles the yearly risk of death (ERFC, JAMA 2015).' },
+  { cat: 'Health', id: 'rhythm', when: (a) => a.anydx === 'yes', q: 'Have you been told you have atrial fibrillation or heart failure?', factor: 'conditions', opts: [['No', []], ['Atrial fibrillation', ['afib']], ['Heart failure', ['hf']], ['Both', ['afib', 'hf']]] },
+  { cat: 'Health', id: 'organs', when: (a) => a.anydx === 'yes', q: 'Do you have COPD or chronic kidney disease?', factor: 'conditions', opts: [['No', []], ['COPD, emphysema or chronic bronchitis', ['copd']], ['Chronic kidney disease', ['ckd']], ['Both', ['copd', 'ckd']]] },
+  { cat: 'Health', id: 'cancer', when: (a) => a.anydx === 'yes', q: 'Have you had cancer that is now in remission?', factor: 'conditions', opts: [['No', []], ['Yes', ['cancer']]], why: 'Active cancer changes survival far more than this clock can show. Ask your doctor.' },
   { cat: 'Stress & mind', id: 'pss1', q: 'In the last month, how often have you felt unable to control the important things in your life?', factor: 'stress', opts: PSS, why: 'These four questions are the Perceived Stress Scale (Cohen, 1983). High perceived stress is linked to about 30% higher mortality (Nielsen, Am J Epidemiol 2008).' },
   { cat: 'Stress & mind', id: 'pss2', q: 'In the last month, how often have you felt confident about your ability to handle your personal problems?', factor: 'stress', opts: PSSR },
   { cat: 'Stress & mind', id: 'pss3', q: 'In the last month, how often have you felt that things were going your way?', factor: 'stress', opts: PSSR },
@@ -559,12 +585,13 @@ const Q = [
   { cat: 'Stress & mind', id: 'phq2', q: 'Over the last 2 weeks, how often have you felt down, depressed or hopeless?', factor: 'mood', opts: PHQ, why: 'Depression is linked to about 50% higher mortality, and it is treatable (Cuijpers, Am J Psychiatry 2014).' },
   { cat: 'Stress & mind', id: 'optimism', q: '“Overall, I expect more good things to happen to me than bad.”', factor: 'optimism', opts: AGREE, why: 'Optimists have about 14% lower mortality (Rozanski, JAMA Netw Open 2019).' },
   { cat: 'Stress & mind', id: 'purpose', q: '“I have a sense of direction and purpose in my life.”', factor: 'purpose', opts: AGREE, why: 'A strong sense of purpose is linked to 17% lower mortality (Cohen, Psychosom Med 2016).' },
-  { cat: 'Work & life', id: 'workHours', q: 'How many hours do you work in a typical week?', factor: 'work', opts: [["I don't work / retired", 'none'], ['Under 35', 'lt35'], ['35 to 40', '35to40'], ['41 to 54', '41to54'], ['55 or more', 'gt55']], why: 'Working 55+ hours a week raises the risk of dying from stroke by 35% and from heart disease by 17% (WHO/ILO, 2021).' },
+  { cat: 'Work & life', id: 'workHours', q: 'How many hours do you work in a typical week?', factor: 'work', dyn: (a) => ({ opts: [[ageOf(a) < 26 ? "I'm a student or not working" : ageOf(a) >= 60 ? "I'm retired or not working" : "I'm not working", 'none'], ['Under 35', 'lt35'], ['35 to 40', '35to40'], ['41 to 54', '41to54'], ['55 or more', 'gt55']] }), opts: [["I don't work / retired", 'none'], ['Under 35', 'lt35'], ['35 to 40', '35to40'], ['41 to 54', '41to54'], ['55 or more', 'gt55']], why: 'Working 55+ hours a week raises the risk of dying from stroke by 35% and from heart disease by 17% (WHO/ILO, 2021).' },
   { cat: 'Work & life', id: 'social', q: 'How connected do you feel to other people?', factor: 'social', opts: [['Close friends and family I see often', 'strong'], ['About average', 'average'], ['Often lonely or isolated', 'isolated']], why: 'Loneliness raises mortality about as much as obesity (Holt-Lunstad, 2015).' },
-  { cat: 'Work & life', id: 'partner', q: 'Are you…', factor: 'partner', opts: [['Married or living with a partner', 'partnered'], ['Never married', 'never'], ['Divorced or separated', 'divorced'], ['Widowed', 'widowed']] },
-  { cat: 'Work & life', id: 'income', q: 'Compared with others in your country, your household income is…', factor: 'income', opts: [['In the bottom fifth', 'q1'], ['Below the middle', 'q2'], ['In the middle', 'q3'], ['Above the middle', 'q4'], ['In the top fifth', 'q5'], ['Rather not say', 'unknown']], why: 'In the US the richest 1% outlive the poorest 1% by 10 to 15 years (Chetty, JAMA 2016).' },
-  { cat: 'Family', id: 'mother', q: 'How long did your mother live?', factor: 'parents', opts: [['Died of illness before 70', 'lt70'], ['Into her 70s', '70s'], ['Into her 80s, or alive in her 80s', '80s'], ['90 or older', '90plus'], ['Alive and under 70, or unknown', 'unknown']] },
-  { cat: 'Family', id: 'father', q: 'And your father?', factor: 'parents', opts: [['Died of illness before 70', 'lt70'], ['Into his 70s', '70s'], ['Into his 80s, or alive in his 80s', '80s'], ['90 or older', '90plus'], ['Alive and under 70, or unknown', 'unknown']], why: 'Each decade your parents live past 70 lowers your risk by about 17% (Pilling, JACC 2016).' },
+  { cat: 'Work & life', id: 'partner', q: 'Are you…', factor: 'partner', when: (a) => ageOf(a) >= 30, opts: [['Married or living with a partner', 'partnered'], ['Never married', 'never'], ['Divorced or separated', 'divorced'], ['Widowed', 'widowed']] },
+  { cat: 'Work & life', id: 'income', q: 'Compared with others in your country, your household income is…', factor: 'income', opts: [['In the bottom fifth', 'q1'], ['Below the middle', 'q2'], ['In the middle', 'q3'], ['Above the middle', 'q4'], ['In the top fifth', 'q5'], ["I'm a student, not sure, or rather not say", 'unknown']], why: 'In the US the richest 1% outlive the poorest 1% by 10 to 15 years (Chetty, JAMA 2016).' },
+  { cat: 'Family', id: 'mother', q: 'Your mother', factor: 'parents', dyn: parentQ('mother', 'she', 'her'), opts: [] },
+  { cat: 'Family', id: 'father', q: 'Your father', factor: 'parents', dyn: parentQ('father', 'he', 'his'), opts: [], why: 'Each decade your parents live past 70 lowers your risk by about 17% (Pilling, JACC 2016); a parent with heart disease before 65 raises it.' },
+  { cat: 'Family', id: 'grand', q: 'Did any of your grandparents live to 90 or older?', when: young, factor: 'parents', opts: [['No', 'none'], ['One of them', 'one'], ['Two or more', 'two'], ["Too early to tell, or I don't know", 'unknown']], why: 'Long life runs in families, though less strongly from grandparents than parents (Pilling 2016; van den Berg 2019).' },
   { cat: 'Last one', id: 'feel', q: 'How fast do you think medicine will improve?', opts: [['Not at all: use today’s death rates', 'none'], ['Steadily, as it has for a century', 'moderate'], ['Faster than ever', 'optimistic']], why: 'Death rates have fallen about 1% a year in rich countries for a hundred years.' }
 ];
 
@@ -583,16 +610,17 @@ function profile(all) {
     now, sex: A.sex || 'x', country: DATA[A.country ?? guessIdx], age: A.dob ? (now - new Date(A.dob + 'T00:00:00')) / YEAR_MS : null,
     improvement: A.feel || 'moderate', smoking: A.smoking || 'never', cigs: A.cigs || 'moderate', quitYears: A.quit ?? 5,
     bmi: A.body ? A.body.kg / (A.body.cm / 100) ** 2 : 24, hm: A.body ? A.body.cm / 100 : 1.7,
+    whtr: bmiOf(A) >= 25 && typeof A.waist === 'number' ? A.waist : null, grand: young(A) ? A.grand : null,
     alcohol: A.alcohol || 'current', drinks: A.alcohol === 'current' ? (A.drinks ?? 4) : 0,
     modMin: A.modDays ?? 105, vigMin: A.vig ?? 30, sitting: A.sitting || '4to6', sleep: A.sleep || '7to8',
     fruitveg: A.fruitveg || '2', procMeat: A.procMeat || 'weekly', sugary: A.sugary || 'weekly', nuts: A.nuts || 'none',
-    bp: A.bp || 'unknown', rhr: A.rhr || 'unknown', diabetes: A.diabetes || 'none', social: A.social || 'average',
-    partner: A.partner || 'partnered', income: A.income || 'unknown', mother: A.mother || 'unknown', father: A.father || 'unknown',
-    conditions: [...(A.cvd || []), ...(A.rhythm || []), ...(A.organs || []), ...(A.cancer || [])],
+    bp: A.bp || 'unknown', rhr: A.rhr || 'unknown', diabetes: A.diabetes === 't2' ? (A.hba1c || 't2fair') : (A.diabetes || 'none'), social: A.social || 'average',
+    partner: ageOf(A) >= 30 ? (A.partner || 'partnered') : 'unknown', income: A.income || 'unknown', mother: A.mother || 'unknown', father: A.father || 'unknown',
+    conditions: A.anydx === 'yes' ? [...(A.cvd || []), ...(A.rhythm || []), ...(A.organs || []), ...(A.cancer || [])] : [],
     pss: scale(['pss1', 'pss2', 'pss3', 'pss4']), phq: scale(['phq1', 'phq2']),
     optimism: A.optimism, purpose: A.purpose, workHours: A.workHours
   };
-  const answered = new Set(Q.filter((q) => q.factor && A[q.id] != null).map((q) => q.factor));
+  const answered = new Set(visible().filter((q) => q.factor && A[q.id] != null).map((q) => q.factor));
   const skip = all ? null : new Set(E.FACTORS.map((f) => f.id).filter((id) => !answered.has(id)));
   return { p, skip };
 }
@@ -623,7 +651,7 @@ function intro() {
   idx = -1; result = null;
   $('clock').hidden = true; $('back').hidden = true; $('step').textContent = '';
   const n = visible().length;
-  $('main').innerHTML = `<div class="hero fade"><h1>How much time do you have left?</h1><p>${n} quick questions about your body, habits, stress and family. Your clock starts ticking after the third, and moves with every answer.</p><button class="btn red" id="start" type="button">Start my clock</button><p style="margin-top:22px;font-size:13px">Built on WHO 2023 life tables for 185 countries and 20 risk factors from large published studies. Answers stay on your device.</p></div>`;
+  $('main').innerHTML = `<div class="hero fade"><h1>How much time do you have left?</h1><p>About ${n} quick questions about your body, habits, stress and family, adapted to your answers as you go. Your clock starts ticking after the third, and moves with every answer.</p><button class="btn red" id="start" type="button">Start my clock</button><p style="margin-top:22px;font-size:13px">Built on WHO 2023 life tables for 185 countries and 20 risk factors from large published studies. Answers stay on your device.</p></div>`;
   $('start').onclick = () => { idx = 0; render(); };
 }
 
@@ -631,7 +659,7 @@ function render() {
   const V = visible();
   if (idx >= V.length) return finish();
   idx = Math.max(0, idx);
-  const q = V[idx];
+  const q = V[idx].dyn ? { ...V[idx], ...V[idx].dyn(A) } : V[idx];
   $('clock').hidden = false; $('back').hidden = false;
   $('step').textContent = `${idx + 1} of ${V.length}`;
   $('prog').style.width = (idx / V.length * 100) + '%';
@@ -725,7 +753,7 @@ function finish() {
     <div class="row" style="margin:16px 0 22px"><button class="btn red" id="again" type="button">Start over</button><button class="btn ghost" id="edit" type="button">Change my answers</button></div>
     <div class="card"><details><summary>How your clock is calculated</summary>
       <p>The starting point is the WHO's 2023 life table for your country and sex (Global Health Estimates, 185 countries), rebuilt year by year of age; it matches WHO's published life expectancies within about 0.1 year.</p>
-      <p>Each answer changes your yearly risk of death by a hazard ratio from a large study or meta-analysis: smoking (Jha 2013), BMI (Global BMI Mortality Collaboration 2016), activity (Arem 2015), sitting (Ekelund 2016), alcohol (Wood 2018), diet (Wang 2021, Zhong 2020, Malik 2019, Aune 2016), sleep (Cappuccio 2010), heart rate (Aune 2017), blood pressure (Lewington 2002), diabetes (ERFC 2011), heart, lung and kidney disease (ERFC 2015), perceived stress (Cohen's PSS-4; Nielsen 2008, Russ 2012), low mood (PHQ-2; Cuijpers 2014), optimism (Rozanski 2019), purpose (Cohen 2016), long working hours (WHO/ILO 2021), loneliness (Holt-Lunstad 2015), marriage (Wang 2020), income (Chetty 2016) and parents' lifespans (Pilling 2016).</p>
+      <p>Each answer changes your yearly risk of death by a hazard ratio from a large study or meta-analysis: smoking (Jha 2013), BMI (Global BMI Mortality Collaboration 2016), activity (Arem 2015), sitting (Ekelund 2016), alcohol (Wood 2018), waist-to-height ratio (Pischon 2008, Ashwell 2012), diet (Wang 2021, Zhong 2020, Malik 2019, Aune 2016), sleep (Cappuccio 2010), heart rate (Aune 2017), blood pressure (Lewington 2002), diabetes (ERFC 2011), heart, lung and kidney disease (ERFC 2015), perceived stress (Cohen's PSS-4; Nielsen 2008, Russ 2012), low mood (PHQ-2; Cuijpers 2014), optimism (Rozanski 2019), purpose (Cohen 2016), long working hours (WHO/ILO 2021), loneliness (Holt-Lunstad 2015), marriage (Wang 2020), income (Chetty 2016) and parents' and grandparents' lifespans (Pilling 2016).</p>
       <p>Ratios are measured against your country's average, shrink with age, and are combined so overlapping factors aren't double-counted. Diseases you don't have now can still appear later. The date is the average of every lifespan you could have: an estimate for curiosity and motivation, not a prediction or medical advice.</p>
     </details></div></div>`;
   drawCurve(); tick();
@@ -738,7 +766,8 @@ function levers(p, r) {
   const L = [];
   const t = (label, ch) => { const g = E.project({ ...p, ...ch }).remaining - r.remaining; if (g >= 0.1) L.push({ label, g }); };
   if (p.smoking === 'current' || p.smoking === 'vape') t(p.smoking === 'vape' ? 'Stop vaping' : 'Quit smoking today', { smoking: 'former', quitYears: 0 });
-  if (p.bmi > 25) t(`Get to a BMI of 25 (${units === 'metric' ? Math.round(25 * p.hm * p.hm) + ' kg' : Math.round(25 * p.hm * p.hm * 2.20462) + ' lb'})`, { bmi: 24.9 });
+  if (p.whtr != null) { if (p.whtr > 0.5) t(`Get your waist under half your height (${cmTxt(p.hm * 50)})`, { whtr: 0.47 }); }
+  else if (p.bmi > 25) t(`Get to a BMI of 25 (${units === 'metric' ? Math.round(25 * p.hm * p.hm) + ' kg' : Math.round(25 * p.hm * p.hm * 2.20462) + ' lb'})`, { bmi: 24.9 });
   if (p.bmi < 18.5) t('Get to a BMI of 20', { bmi: 20 });
   if (p.modMin * 4 + p.vigMin * 8 < 1200) t('Move briskly 45 minutes a day', { modMin: Math.max(p.modMin, 315) });
   if (p.alcohol === 'current' && p.drinks > 7) t('Drink 7 or fewer a week', { drinks: 7 });
