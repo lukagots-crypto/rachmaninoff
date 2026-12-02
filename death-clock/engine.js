@@ -107,6 +107,8 @@
   }
   // smooth age-prevalence ramp (logistic)
   const ramp = (age, mid, scale, max) => max / (1 + Math.exp(-(age - mid) / scale));
+  // approximate share of all deaths due to road injuries, by age (GBD: ~20-25% at 20, ~3% at 55, ~1% at 80)
+  const roadShare = (age) => 0.01 + 0.3 * Math.exp(-Math.max(0, age - 15) / 15);
 
   const SMOKE_CURRENT_HR = { light: 2.0, moderate: 2.6, heavy: 3.2 }; // Jha 2013 NEJM; Pirie 2013 Lancet
   const BMI_CURVE = [[15, 1.70], [16.75, 1.51], [19.25, 1.13], [21.25, 1.0], [23.75, 1.0], [26.25, 1.07], [28.75, 1.20], [32.5, 1.45], [37.5, 1.94], [45, 2.76], [55, 3.4]]; // Global BMI Mortality Collaboration, Lancet 2016
@@ -163,9 +165,11 @@
         if (p.alcohol === 'never') return 1.0;
         if (p.alcohol === 'former') return 1.2;
         const d = p.drinks;
-        return lerpTable([[0, 1.0], [7, 1.0], [14, 1.05], [21, 1.15], [35, 1.42], [56, 1.8], [90, 2.3]], d);
+        // binge drinking adds risk at the same weekly total (Holahan et al. 2014; Plunk et al. 2014)
+        const binge = { never: 1.0, lt_monthly: 1.03, monthly: 1.08, weekly: 1.2 }[p.binge] || 1;
+        return lerpTable([[0, 1.0], [7, 1.0], [14, 1.05], [21, 1.15], [35, 1.42], [56, 1.8], [90, 2.3]], d) * binge;
       },
-      pop(age, c, w) { return mix([[0.35, 1.0], [0.08, 1.2], [0.35, 1.01], [0.12, 1.09], [0.07, 1.3], [0.03, 1.75]], w); }
+      pop(age, c, w) { return mix([[0.35, 1.0], [0.08, 1.2], [0.35, 1.03], [0.12, 1.13], [0.07, 1.38], [0.03, 1.9]], w); }
     },
     {
       id: 'diet', label: 'Diet quality', kind: 'life',
@@ -174,9 +178,12 @@
         const pm = { rare: 1.0, weekly: 1.03, often: 1.07, daily: 1.12 }[p.procMeat] || 1; // Zhong 2020 JAMA IM
         const sb = { rare: 1.0, weekly: 1.03, daily: 1.08, multi: 1.21 }[p.sugary] || 1;   // Malik 2019 Circulation
         const nu = { none: 1.0, some: 0.93, daily: 0.80 }[p.nuts] || 1;                    // Aune 2016 BMC Med
-        return fv * pm * sb * nu;
+        const wg = { rare: 1.05, some: 1.0, daily: 0.9 }[p.wholegrain] || 1;               // Aune 2016 BMJ: 90 g/day RR 0.83
+        const fi = { rare: 1.03, weekly: 0.97, often: 0.95 }[p.fish] || 1;                 // Zhang 2020 BMJ (NIH-AARP); Zheng 2012
+        const ff = { rare: 0.97, weekly: 1.0, often: 1.06, daily: 1.12 }[p.fastfood] || 1; // Lane 2024 BMJ umbrella review of ultra-processed food
+        return fv * pm * sb * nu * wg * fi * ff;
       },
-      pop(age, c, w) { return pw(0.98 * 1.05 * 1.04 * 0.97, w); }
+      pop(age, c, w) { return pw(0.98 * 1.05 * 1.04 * 0.97 * 1.01 * 1.0 * 1.02, w); }
     },
     {
       id: 'sleep', label: 'Sleep', kind: 'life',
@@ -213,12 +220,72 @@
       hr(p) { // Pilling 2016 JACC: ~17% lower mortality per decade of parental survival past 70
         // 'alive' = alive and healthy (younger players), 'ill' = heart disease, stroke or cancer before 65 (family history of
         // premature CVD: ~1.5x CVD risk, modest all-cause effect), '70plus' = died aged 70+ (younger players' wording)
-        const v = { lt70: 1.12, '70s': 1.03, '80s': 0.95, '90plus': 0.86, alive: 0.98, ill: 1.1, '70plus': 1.0, unknown: 1.0 };
+        // a parent alive and well says more the older they are (parent assumed ~28 years older than you)
+        const pa = p.age + 28, good = pa >= 90 ? 0.86 : pa >= 80 ? 0.92 : pa >= 70 ? 0.95 : 0.97;
+        const v = { lt70: 1.12, '70s': 1.03, '80s': 0.95, '90plus': 0.86, alive: 0.98, ill: 1.1, '70plus': 1.0, unknown: 1.0,
+          a_good: good, a_common: 1.02, a_poor: 1.06, a_cvd: 1.15, a_cancer: 1.04,
+          d_lt60: 1.18, d_60s: 1.1, d_70s: 1.03, d_80s: 0.95, d_90: 0.86, accident: 1.0 };
         // grandparents reaching 90+ (weaker heritability than parents; about half the parental effect)
         const g = { none: 1.02, one: 0.96, two: 0.92 }[p.grand] || 1;
-        return (v[p.mother] || 1) * (v[p.father] || 1) * g;
+        // brother or sister with premature heart attack or stroke (family history of premature CVD)
+        const sib = { yes: 1.12, no: 0.99 }[p.siblings] || 1;
+        return (v[p.mother] || 1) * (v[p.father] || 1) * g * sib;
       },
       pop(age, c, w) { return 1; }
+    },
+    {
+      id: 'smoke2', label: 'Second-hand smoke', kind: 'life',
+      hr(p) { if (p.smoking === 'current' || !p.secondhand) return null; return { never: 1.0, some: 1.05, daily: 1.14 }[p.secondhand]; }, // Lv 2015 Int J Cardiol meta
+      pop(age, c, w) { return mix([[0.75, 1.0], [0.15, 1.05], [0.1, 1.14]], w); }
+    },
+    {
+      id: 'strength', label: 'Strength training', kind: 'life',
+      hr(p) { return { none: 1.0, once: 0.92, twice: 0.86 }[p.strength] ?? null; }, // Momma 2022 BJSM: 10-17% lower; Stamatakis 2018 AJE
+      pop(age, c, w) { return mix([[0.65, 1.0], [0.15, 0.92], [0.2, 0.86]], w); }
+    },
+    {
+      id: 'pace', label: 'Walking pace', kind: 'life',
+      hr(p) { return { slow: 1.35, average: 1.0, brisk: 0.86 }[p.pace] ?? null; }, // Stamatakis 2018 BJSM; Yates 2017 Eur Heart J (UK Biobank)
+      pop(age, c, w) { return mix([[0.1, 1.35], [0.5, 1.0], [0.4, 0.86]], w); }
+    },
+    {
+      id: 'apnea', label: 'Breathing during sleep', kind: 'life',
+      hr(p) { return { no: 1.0, snore: 1.05, treated: 1.05, suspected: 1.4 }[p.apnea] ?? null; }, // Young 2008 Sleep; Punjabi 2009 PLoS Med
+      pop(age, c, w) { return mix([[0.7, 1.0], [0.15, 1.05], [0.05, 1.05], [0.1, 1.4]], w); }
+    },
+    {
+      id: 'coffee', label: 'Coffee', kind: 'life',
+      hr(p) { return { none: 1.0, few: 0.92, mid: 0.86, lots: 0.9 }[p.coffee] ?? null; }, // Poole 2017 BMJ umbrella review: 3-4 cups RR 0.83
+      pop(age, c, w) { return mix([[0.3, 1.0], [0.35, 0.92], [0.25, 0.86], [0.1, 0.9]], w); }
+    },
+    {
+      id: 'chol', label: 'Cholesterol', kind: 'life',
+      hr(p) { return { normal: 1.0, treated: 1.03, high: 1.12 }[p.chol] ?? null; }, // Prospective Studies Collaboration 2007 Lancet; CTT 2010 Lancet (statins)
+      pop(age, c, w) { return mix([[0.6, 1.0], [0.15, 1.03], [0.25, 1.12]], w); }
+    },
+    {
+      id: 'selfrated', label: 'Self-rated health', kind: 'life',
+      hr(p) { return { excellent: 0.88, vgood: 0.94, good: 1.0, fair: 1.2, poor: 1.5 }[p.selfrated] ?? null; }, // DeSalvo 2006 J Gen Intern Med
+      pop(age, c, w) { return mix([[0.2, 0.88], [0.3, 0.94], [0.3, 1.0], [0.15, 1.2], [0.05, 1.5]], w); }
+    },
+    {
+      id: 'road', label: 'Road safety', kind: 'life',
+      hr(p, age) { // NHTSA: seat belts cut front-seat deaths ~45%; motorcyclists ~28x deaths per mile. Scaled by the share of deaths
+        if (!p.seatbelt && !p.moto) return null;  // from road injuries at each age (large when young, small when old)
+        const rb = { always: 1, mostly: 1.3, rarely: 1.8 }[p.seatbelt] || 1.1, rm = { never: 1, sometimes: 2, often: 5 }[p.moto] || 1.05;
+        return 1 + roadShare(age) * (rb * rm - 1);
+      },
+      pop(age, c, w) { return pw(1 + roadShare(age) * 0.12, w); }
+    },
+    {
+      id: 'education', label: 'Education', kind: 'life',
+      hr(p) { const y = { lths: 10, hs: 12, some: 14, ba: 16, grad: 18 }[p.education]; return y == null ? null : Math.pow(0.981, y - 13); }, // Balaj 2024 Lancet Public Health: 1.9% lower per year
+      pop(age, c, w) { return 1; }
+    },
+    {
+      id: 'anxiety', label: 'Anxiety', kind: 'life',
+      hr(p) { if (p.gad == null) return null; return lerpTable([[0, 1.0], [2, 1.03], [3, 1.08], [6, 1.2]], p.gad); }, // GAD-2 (Kroenke 2007); Walker 2015 JAMA Psychiatry; Meier 2016 JAMA Psychiatry
+      pop(age, c, w) { return mix([[0.6, 1.0], [0.2, 1.03], [0.12, 1.08], [0.08, 1.16]], w); }
     },
     // ---- stress and mind ----
     {
