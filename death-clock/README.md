@@ -1,6 +1,6 @@
 # Death Clock
 
-A life-expectancy calculator that counts down to your statistically expected date of death.
+A questionnaire game (30–33 questions, one at a time) that counts down to your statistically expected date of death. A live estimate in the corner moves with every answer.
 Open `index.html` in a browser (no build step, no server; everything runs locally).
 
 ## How the estimate is made
